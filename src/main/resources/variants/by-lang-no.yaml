@@ -6,8 +6,18 @@
     - plass, plassen -> pl
     - sving, svingen -> sv
     # convert between Nynorsk and Bookmal
-    - vei, veg => v,vei,veg
+    - ~vei, ~veg |=> v,vei,veg
     - ~veien, ~vegen |=> vn,veien,vegen
     # convert between the two female forms
     - ~gaten, ~gata |=> gaten,gata,gt
     - gate -> gt
+    - professor -> prof
+    - ingeniør -> ing
+    - gamle -> gml
+    - christian -> chr
+    - johannes -> johs
+    - sankt -> st
+    - stasjon -> st
+    - fylkesvei, fylkesveg -> fv
+    - riksvei, riksveg -> rv
+    - videregående skole -> vgs
