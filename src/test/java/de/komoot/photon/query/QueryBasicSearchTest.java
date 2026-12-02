@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static de.komoot.photon.PhotonResultAssert.PHOTONRESULT;
+
 /**
  * Tests that the database backend produces queries which can find all
  * expected results. These tests do not check relevance.
@@ -19,6 +21,7 @@ class QueryBasicSearchTest extends BaseTesterQuery {
 
     @BeforeEach
     void setup(@TempDir Path dataDirectory) throws IOException {
+        setDefaultAnalyzerConfig();
         setUpES(dataDirectory);
     }
 
@@ -210,6 +213,42 @@ class QueryBasicSearchTest extends BaseTesterQuery {
         SoftAssertions soft = new SoftAssertions();
         assertWorking(soft, "hauptstrasse 5");
         assertNotWorking(soft, "hauptstrasse");
+
+        soft.assertAll();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"5A", "5a"})
+    void testSearchWithHousenumberNonDecimal(String housenumber) {
+        setupDocs(
+                createDoc()
+                        .houseNumber(housenumber)
+                        .addAddresses(Map.of("street", "Hauptstrasse"), getProperties().getLanguages()));
+
+        SoftAssertions soft = new SoftAssertions();
+        for (String query : new String[]{"5A", "5a", "5 A"}) {
+            soft.assertThat(search(query + " Hauptstr"))
+                    .singleElement(PHOTONRESULT)
+                    .hasFieldValue("housenumber", housenumber);
+        }
+
+        soft.assertAll();
+    }
+
+    @Test
+    void testSearchWithHousenumberAsRange() {
+        setupDocs(
+                createDoc()
+                        .houseNumber("1-3")
+                        .addAddresses(Map.of("street", "Hauptstrasse"), getProperties().getLanguages()));
+
+
+        SoftAssertions soft = new SoftAssertions();
+        for (String query : new String[]{"1-3", "1/3", "1", "3"}) {
+            soft.assertThat(search(query + " Hauptstr"))
+                    .singleElement(PHOTONRESULT)
+                    .hasFieldValue("housenumber", "1-3");
+        }
 
         soft.assertAll();
     }
