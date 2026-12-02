@@ -74,7 +74,7 @@ public class PhotonDocSerializer extends StdSerializer<PhotonDoc> {
 
         if (isAddress) {
             var normHnr = docProcessor.normalize(value.getHouseNumber());
-            gen.writeStringProperty(DocFields.HOUSENUMBER, normHnr);
+            gen.writeStringProperty(DocFields.HOUSENUMBER, value.getHouseNumber());
             termCollector.add(normHnr, isNamed ? 4 : 5);
         }
 
