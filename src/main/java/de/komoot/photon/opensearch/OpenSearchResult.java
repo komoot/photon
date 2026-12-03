@@ -7,6 +7,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Point;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +22,15 @@ public class OpenSearchResult implements PhotonResult {
             DocFields.STATE, DocFields.COUNTRY
     );
 
+    private record ScoreSource(String source, double score) {}
+
     @Nullable private Double opensearchScore;
     private double score = 0.0;
     private double @Nullable [] extent = null;
     private double[] coordinates = INVALID_COORDINATES;
     private final Map<String, Object> infos = new HashMap<>();
     private final Map<String, Map<String, String>> localeTags = new HashMap<>();
+    private final List<ScoreSource> scoreSource = new ArrayList<>();
 
 
     record ExtentCoordinates (@JsonProperty("coordinates") double[][] coordinates) {
@@ -47,7 +51,8 @@ public class OpenSearchResult implements PhotonResult {
     }
 
     @Override
-    public void adjustScore(double difference) {
+    public void adjustScore(double difference, String source) {
+        scoreSource.add(new ScoreSource(source, difference));
         this.score += difference;
     }
 
@@ -60,7 +65,7 @@ public class OpenSearchResult implements PhotonResult {
         if (opensearchScore != null) {
             opensearchScore -= importance * osScoreWeight;
         }
-        score += importance;
+        adjustScore(importance, "importance");
     }
 
     public void adjustScoreByLocationBias(Point pt, double osScoreFactor, double weight,
@@ -78,10 +83,10 @@ public class OpenSearchResult implements PhotonResult {
             if (dist < biasRadius) {
                 bias = weight;
                 // adjust score with linear decay so closer objects are higher ranked
-                score += (1.0 - 0.1 * dist / biasRadius) * weight;
+                adjustScore((1.0 - 0.1 * dist / biasRadius) * weight, "location bias (inside radius)");
             } else {
                 bias = Math.exp((dist - biasRadius) * negDecayFactor) * weight;
-                score += 0.9 * bias;
+                adjustScore(0.9 * bias, "location bias (outside radius)");
             }
         }
 
@@ -156,6 +161,7 @@ public class OpenSearchResult implements PhotonResult {
     public Map<String, Object> getRawData() {
         return Map.of(
                 "score", score,
+                "scoreDetails", scoreSource,
                 "infos", infos,
                 "localeTags", localeTags);
     }
