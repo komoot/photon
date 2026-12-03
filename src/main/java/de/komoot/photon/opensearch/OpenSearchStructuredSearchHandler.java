@@ -12,7 +12,7 @@ import org.opensearch.client.opensearch.core.SearchResponse;
 
 import java.io.IOException;
 import java.util.Comparator;
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
  * Execute a structured forward lookup.
@@ -30,7 +30,7 @@ public class OpenSearchStructuredSearchHandler implements SearchHandler<Structur
     }
 
     @Override
-    public Stream<PhotonResult> search(StructuredSearchRequest photonRequest) {
+    public List<? extends PhotonResult> search(StructuredSearchRequest photonRequest) {
         // for the case of deduplication we need a bit more results, #300
         int limit = photonRequest.getLimit();
         int extLimit = limit > 1 ? (int) Math.round(photonRequest.getLimit() * 1.5) : 1;
@@ -53,11 +53,11 @@ public class OpenSearchStructuredSearchHandler implements SearchHandler<Structur
             }
         }
 
-        var stream = ResultScorer.hitsToResultStream(results);
+        var candidates = ResultScorer.makeHitList(results);
 
         if (photonRequest.hasLocationBias()) {
             double decay = NEG_DECAY_FACTOR / photonRequest.getDecayRadiusForBias();
-            stream = stream.peek(r -> {
+            for (var r : candidates) {
                 assert photonRequest.getLocationForBias() != null;
                 r.adjustScoreByLocationBias(
                         photonRequest.getLocationForBias(),
@@ -66,11 +66,14 @@ public class OpenSearchStructuredSearchHandler implements SearchHandler<Structur
                         photonRequest.getRadiusForBias(),
                         decay
                 );
-            });
+            }
         }
 
-        return ResultScorer.adjustByNormalizedOpenSearchScore(stream)
-                .sorted(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+        ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
+
+        candidates.sort(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+
+        return candidates;
     }
 
     @Override

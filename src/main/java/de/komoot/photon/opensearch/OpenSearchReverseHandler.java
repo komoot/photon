@@ -13,7 +13,7 @@ import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.core.SearchResponse;
 
 import java.io.IOException;
-import java.util.stream.Stream;
+import java.util.List;
 
 @NullMarked
 public class OpenSearchReverseHandler implements SearchHandler<ReverseRequest> {
@@ -26,7 +26,7 @@ public class OpenSearchReverseHandler implements SearchHandler<ReverseRequest> {
     }
 
     @Override
-    public Stream<PhotonResult> search(ReverseRequest request) {
+    public List<? extends PhotonResult> search(ReverseRequest request) {
         final var queryBuilder = new ReverseQueryBuilder(request.getLocation(), request.getRadius());
         queryBuilder.addQueryFilter(request.getQueryStringFilter());
         queryBuilder.addLayerFilter(request.getLayerFilters());
@@ -38,8 +38,7 @@ public class OpenSearchReverseHandler implements SearchHandler<ReverseRequest> {
                 request.getLimit(),
                 request.getLocationDistanceSort() ? request.getLocation() : null);
 
-        return ResultScorer.hitsToResultStream(results)
-                .map(r -> r);
+        return ResultScorer.makeHitList(results);
     }
 
     @Override

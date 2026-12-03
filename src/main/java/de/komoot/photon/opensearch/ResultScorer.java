@@ -1,36 +1,39 @@
 package de.komoot.photon.opensearch;
 
-import de.komoot.photon.searcher.PhotonResult;
 import org.jspecify.annotations.NullMarked;
 import org.opensearch.client.opensearch.core.search.SearchResult;
 
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.stream.Stream;
+import java.util.List;
 
 @NullMarked
 public class ResultScorer {
     private double maxScore = 10.0;
 
-    public static Stream<OpenSearchResult> hitsToResultStream(SearchResult<OpenSearchResult> results) {
-        Stream.Builder<OpenSearchResult> builder = Stream.builder();
+    public static List<OpenSearchResult> makeHitList(SearchResult<OpenSearchResult> results) {
+        var out = new ArrayList<OpenSearchResult>();
         for (var hit: results.hits().hits()) {
             var result = hit.source();
             if (result != null) {
                 result.setOpensearchScore(hit.score());
-                builder.add(result);
+                out.add(result);
             }
         }
 
-        return builder.build();
+        return out;
     }
 
-    static public Stream<PhotonResult> adjustByNormalizedOpenSearchScore(Stream<OpenSearchResult> results) {
+    static public void adjustByNormalizedOpenSearchScore(List<OpenSearchResult> results) {
+        results.sort(Comparator.comparingDouble(OpenSearchResult::getOpensearchScore).reversed());
+
         var scorer = new ResultScorer();
-        return results.sorted(Comparator.comparingDouble(OpenSearchResult::getOpensearchScore).reversed())
-                .map(scorer::normalizeScore);
+        for (var r : results) {
+            scorer.normalizeScore(r);
+        }
     }
 
-     private PhotonResult normalizeScore(OpenSearchResult result) {
+     private void normalizeScore(OpenSearchResult result) {
         var osScore = result.getOpensearchScore();
 
         if (osScore >= maxScore) {
@@ -41,7 +44,5 @@ public class ResultScorer {
         } else if (osScore > maxScore - 20) {
             result.adjustScore((osScore - maxScore + 20) / 20);
         }
-
-        return result;
      }
 }

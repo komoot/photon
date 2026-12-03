@@ -4,7 +4,7 @@ import de.komoot.photon.query.RequestBase;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
  * Interface for a handler of search geocoding requests.
@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 @NullMarked
 public interface SearchHandler<T extends RequestBase> {
 
-    Stream<PhotonResult> search(T searchRequest);
+    List<? extends PhotonResult> search(T searchRequest);
 
     @Nullable String dumpQuery(T searchRequest);
 }
