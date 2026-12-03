@@ -31,9 +31,22 @@ public class QueryReranker {
     public void rerank(List<? extends PhotonResult> results) {
         if (!query.isEmpty()) {
             for (var result : results) {
-                result.adjustScore(rescore(result), "query reranking");
+                result.adjustScore(Math.max(rescore(result), altNamePrefixScore(result)), "query reranking");
             }
         }
+    }
+
+    private double altNamePrefixScore(PhotonResult result) {
+        var altNames = result.getLocalised(DocFields.NAME, "alt");
+        if (altNames == null || isMultiTermQuery || isFullQuery || query.length() < 5) {
+            return 0.0;
+        }
+        for (var name : altNames.split(";")) {
+            if (normalizeWithSynonyms(name).startsWith(query)) {
+                return 0.7;
+            }
+        }
+        return 0.0;
     }
 
     private double rescore(PhotonResult result) {

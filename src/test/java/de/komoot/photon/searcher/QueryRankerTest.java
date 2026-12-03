@@ -45,6 +45,50 @@ public class QueryRankerTest {
     }
 
     @Test
+    void testAltNamePrefixBelowNamePrefix() {
+        QueryReRankerAssert.assertThat("garderm", "no")
+                .ranksResultsInOrder(
+                        new MockPhotonResult().putName("default", "Gardermoen Raceway"),
+                        new MockPhotonResult()
+                                .putName("default", "Oslo lufthavn")
+                                .putName("alt", "Oslo Airport;Gardermoen"),
+                        new MockPhotonResult().putName("default", "Oslo lufthavn")
+                );
+    }
+
+    @Test
+    void testAltNameWordMatchBeatsAltNamePrefix() {
+        QueryReRankerAssert.assertThat("gardermoen", "no")
+                .ranksResultsInOrder(
+                        new MockPhotonResult()
+                                .putName("default", "Oslo lufthavn")
+                                .putName("alt", "Gardermoen"),
+                        new MockPhotonResult()
+                                .putName("default", "Oslo lufthavn")
+                                .putName("alt", "Gardermoen stasjon")
+                );
+    }
+
+    @Test
+    void testNoPrefixBonusForDefaultNameInOtherLanguage() {
+        QueryReRankerAssert.assertThat("bruss", "de")
+                .scoresResultEqualTo(0.0,
+                        new MockPhotonResult(0.0)
+                                .putName("default", "Brussels Airport")
+                                .putName("de", "Flughafen Brüssel"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"gard", "garderm ", "garderm,"})
+    void testNoAltNamePrefixBonus(String query) {
+        QueryReRankerAssert.assertThat(query, "no")
+                .scoresResultEqualTo(0.0,
+                        new MockPhotonResult(0.0)
+                                .putName("default", "Oslo lufthavn")
+                                .putName("alt", "Gardermoen"));
+    }
+
+    @Test
     void testLocalizedPreferred() {
         QueryReRankerAssert.assertThat("foobar", "en")
                 .ranksResultsInOrder(
