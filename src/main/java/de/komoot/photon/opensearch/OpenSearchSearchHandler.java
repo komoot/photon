@@ -14,8 +14,8 @@ import org.opensearch.client.opensearch.core.SearchResponse;
 
 import java.io.IOException;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 @NullMarked
 public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchRequest> {
@@ -33,7 +33,7 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
     }
 
     @Override
-    public Stream<PhotonResult> search(SimpleSearchRequest request) {
+    public List<? extends PhotonResult> search(SimpleSearchRequest request) {
         // Return more result candidates than results requested,
         // will be reranked and filtered later.
         final int extLimit = (int) Math.round(Math.max(6, request.getLimit()) * 1.5);
@@ -45,12 +45,15 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
             results = sendQuery(buildQuery(request, true), extLimit);
         }
 
-        var stream = ResultScorer.hitsToResultStream(results)
-                .peek(r -> r.adjustScoreByImportance(IMPORTANCE_FACTOR * request.getImportanceWeight()));
+        var candidates = ResultScorer.makeHitList(results);
+
+        for (var r : candidates) {
+            r.adjustScoreByImportance(IMPORTANCE_FACTOR * request.getImportanceWeight());
+        }
 
         if (request.hasLocationBias()) {
             double decay = NEG_DECAY_FACTOR / request.getDecayRadiusForBias();
-            stream = stream.peek(r -> {
+            for (var r : candidates) {
                 assert request.getLocationForBias() != null;
                 r.adjustScoreByLocationBias(
                         request.getLocationForBias(),
@@ -59,16 +62,18 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
                         request.getRadiusForBias(),
                         decay
                 );
-            });
+            }
         }
 
         if (request.getQuery() != null) {
-            stream = stream.peek(new QueryReranker(request.getQuery(), request.getLanguage(),
-                    request.getDefaultLanguage(), synonyms));
+            new QueryReranker(request.getQuery(), request.getLanguage(), request.getDefaultLanguage(), synonyms)
+                    .rerank(candidates);
         }
 
-        return ResultScorer.adjustByNormalizedOpenSearchScore(stream)
-                .sorted(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+        ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
+        candidates.sort(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+
+        return candidates;
     }
 
     @Override

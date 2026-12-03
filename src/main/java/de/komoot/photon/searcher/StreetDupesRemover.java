@@ -40,10 +40,10 @@ public class StreetDupesRemover implements Predicate<PhotonResult> {
                         name,
                         countryCode);
 
-                return keys.add(key);
+                return !keys.add(key);
             }
         }
 
-        return true;
+        return false;
     }
 }

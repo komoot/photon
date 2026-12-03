@@ -1,17 +1,15 @@
 package de.komoot.photon.searcher;
 
-import de.komoot.photon.ConfigSynonyms;
 import de.komoot.photon.nominatim.model.PostcodeUtils;
 import de.komoot.photon.opensearch.DocFields;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 @NullMarked
-public class QueryReranker implements Consumer<PhotonResult> {
+public class QueryReranker {
     private static final Pattern WORD_BREAK_PATTERN = Pattern.compile("[-,.: ]+");
     private final String query;
     private final String language;
@@ -30,10 +28,11 @@ public class QueryReranker implements Consumer<PhotonResult> {
         this.isFullQuery = query.endsWith(" ");
     }
 
-    @Override
-    public void accept(PhotonResult result) {
+    public void rerank(List<? extends PhotonResult> results) {
         if (!query.isEmpty()) {
-            result.adjustScore(rescore(result));
+            for (var result : results) {
+                result.adjustScore(rescore(result));
+            }
         }
     }
 

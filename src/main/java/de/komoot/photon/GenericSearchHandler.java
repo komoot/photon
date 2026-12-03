@@ -31,10 +31,13 @@ public class GenericSearchHandler<T extends RequestBase> implements Handler {
         var results = requestHandler.search(searchRequest);
 
         if (searchRequest.getDedupe()) {
-            results = results.filter(new StreetDupesRemover());
+            results.removeIf(new StreetDupesRemover());
         }
 
-        results = results.limit(searchRequest.getLimit());
+        var limit = searchRequest.getLimit();
+        if (results.size() > limit) {
+            results = results.subList(0, limit);
+        }
 
         String debugInfo = null;
         if (searchRequest.getDebug()) {
@@ -44,7 +47,7 @@ public class GenericSearchHandler<T extends RequestBase> implements Handler {
         try {
             context.status(200)
                     .result(formatter.convert(
-                            results.toList(), searchRequest.getLanguage(),
+                            results, searchRequest.getLanguage(),
                             searchRequest.getDefaultLanguage(),
                             searchRequest.getReturnGeometry(),
                             searchRequest.getDebug(), debugInfo));

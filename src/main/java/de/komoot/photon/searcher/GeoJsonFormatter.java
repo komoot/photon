@@ -58,14 +58,21 @@ public class GeoJsonFormatter implements ResultFormatter {
         try (var gen = prettyPrintMapper.createGenerator(writer)) {
             gen.writeStartObject();
 
-            var msg = exception.getMessage();
+            var msg = exception.toString();
             gen.writeStringProperty("message", msg == null ? "Unknown error." : msg);
 
             if (enableDebugMode) {
+                gen.writeName("details");
                 if (exception instanceof OpenSearchException) {
-                    gen.writeName("details");
                     ((OpenSearchException) exception).response().serialize(new JacksonJsonpGenerator(gen), new JacksonJsonpMapper(prettyPrintMapper));
+                } else {
+                    gen.writeStartArray();
+                    for (var ele : exception.getStackTrace()) {
+                        gen.writeString(ele.toString());
+                    }
+                    gen.writeEndArray();
                 }
+
             }
 
             gen.writeEndObject();
@@ -79,7 +86,7 @@ public class GeoJsonFormatter implements ResultFormatter {
     }
 
     @Override
-    public String convert(List<PhotonResult> results, String language,
+    public String convert(List<? extends PhotonResult> results, String language,
                           @Nullable String fallbackLanguage,
                           boolean withGeometry, boolean withDebugInfo,
                           @Nullable String queryDebugInfo) {

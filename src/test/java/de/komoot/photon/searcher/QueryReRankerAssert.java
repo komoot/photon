@@ -3,6 +3,7 @@ package de.komoot.photon.searcher;
 import org.assertj.core.api.AbstractAssert;
 
 import java.util.Arrays;
+import java.util.List;
 
 public class QueryReRankerAssert extends AbstractAssert<QueryReRankerAssert, QueryReranker> {
     public QueryReRankerAssert(QueryReranker actual) {
@@ -21,9 +22,10 @@ public class QueryReRankerAssert extends AbstractAssert<QueryReRankerAssert, Que
     public QueryReRankerAssert ranksResultsInOrder(PhotonResult... results) {
         isNotNull();
 
+        actual.rerank(Arrays.stream(results).toList());
+
         Double prevScore = null;
         for (int i = 0; i < results.length; ++i) {
-                actual.accept(results[i]);
                 double newScore = results[i].getScore();
                 if (prevScore != null && newScore >= prevScore) {
                     failWithMessage("Result %s unexpectedly has larger score (%s) than result %s (%s)",
@@ -38,7 +40,7 @@ public class QueryReRankerAssert extends AbstractAssert<QueryReRankerAssert, Que
     public QueryReRankerAssert scoresResultEqualTo(double score, PhotonResult result) {
         isNotNull();
 
-        actual.accept(result);
+        actual.rerank(List.of(result));
 
         if (Math.abs(result.getScore() - score) > 0.00001) {
             failWithActualExpectedAndMessage(result.getScore(), score, "Bad score");

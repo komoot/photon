@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -100,7 +101,7 @@ public class StructuredQueryTest extends ESBaseTester {
 
     private List<PhotonResult> search(StructuredSearchRequest request) {
         var queryHandler = getServer().createStructuredSearchHandler(1);
-        return queryHandler.search(request).toList();
+        return Collections.unmodifiableList(queryHandler.search(request));
     }
 
     @BeforeAll

@@ -4,17 +4,20 @@ import de.komoot.photon.ESBaseTester;
 import de.komoot.photon.PhotonDoc;
 import de.komoot.photon.searcher.PhotonResult;
 
+import java.util.Collections;
 import java.util.List;
 
 public class BaseTesterQuery extends ESBaseTester {
     private int testDocId = 10000;
 
     protected List<PhotonResult> search(SimpleSearchRequest request) {
-        return getServer().createSearchHandler(1, null).search(request).toList();
+        return Collections.unmodifiableList(
+                getServer().createSearchHandler(1, null).search(request));
     }
 
     protected List<PhotonResult> reverse(ReverseRequest request) {
-        return getServer().createReverseHandler(1).search(request).toList();
+        return Collections.unmodifiableList(
+                getServer().createReverseHandler(1).search(request));
     }
 
     protected List<PhotonResult> search(String query) {
