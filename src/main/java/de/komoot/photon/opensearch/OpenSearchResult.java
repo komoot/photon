@@ -118,6 +118,13 @@ public class OpenSearchResult implements PhotonResult {
 
     @Override
     @Nullable
+    public String getLocalisedExact(String key, String language) {
+        final var map = localeTags.get(key);
+        return map == null ? null : map.get(language);
+    }
+
+    @Override
+    @Nullable
     public String getLocalisedWithFallback(String key, String language, @Nullable String defaultLanguage, String... altNames) {
         final var map = localeTags.get(key);
         if (map == null) return null;
