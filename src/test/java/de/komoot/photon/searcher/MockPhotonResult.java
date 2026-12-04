@@ -30,7 +30,7 @@ public class MockPhotonResult implements PhotonResult {
     }
 
     @Override
-    public void adjustScore(double difference) {
+    public void adjustScore(double difference, String source) {
         score += difference;
     }
 

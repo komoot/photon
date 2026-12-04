@@ -34,7 +34,7 @@ public interface PhotonResult {
 
     double getImportance();
 
-    void adjustScore(double difference);
+    void adjustScore(double difference, String source);
 
     Map<String, Object> getRawData();
 }

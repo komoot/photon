@@ -31,7 +31,7 @@ public class QueryReranker {
     public void rerank(List<? extends PhotonResult> results) {
         if (!query.isEmpty()) {
             for (var result : results) {
-                result.adjustScore(rescore(result));
+                result.adjustScore(rescore(result), "query reranking");
             }
         }
     }
