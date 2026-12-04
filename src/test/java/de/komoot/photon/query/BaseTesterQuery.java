@@ -2,6 +2,7 @@ package de.komoot.photon.query;
 
 import de.komoot.photon.ESBaseTester;
 import de.komoot.photon.PhotonDoc;
+import de.komoot.photon.config.ApiServerConfig;
 import de.komoot.photon.searcher.PhotonResult;
 
 import java.util.Collections;
@@ -12,7 +13,7 @@ public class BaseTesterQuery extends ESBaseTester {
 
     protected List<PhotonResult> search(SimpleSearchRequest request) {
         return Collections.unmodifiableList(
-                getServer().createSearchHandler(1, null).search(request));
+                getServer().createSearchHandler(new ApiServerConfig(), null).search(request));
     }
 
     protected List<PhotonResult> reverse(ReverseRequest request) {

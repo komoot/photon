@@ -35,7 +35,6 @@ public class RequestFactoryBase {
 
     protected void completeBaseRequest(RequestBase request, Context context) {
         request.setLanguage(parseLanguage(context));
-        request.setDefaultLanguage(defaultLanguage);
 
         request.setLimit(context.queryParamAsClass("limit", Integer.class)
                                 .getOrNull(), maxResults);

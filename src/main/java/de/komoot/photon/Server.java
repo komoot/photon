@@ -1,6 +1,7 @@
 package de.komoot.photon;
 
 import de.komoot.photon.analyzer.config.AnalyzerConfig;
+import de.komoot.photon.config.ApiServerConfig;
 import de.komoot.photon.config.PhotonDBConfig;
 import de.komoot.photon.opensearch.*;
 import de.komoot.photon.query.ReverseRequest;
@@ -268,8 +269,8 @@ public class Server {
         return new de.komoot.photon.opensearch.Updater(transport);
     }
 
-    public SearchHandler<SimpleSearchRequest> createSearchHandler(int queryTimeoutSec, @Nullable ConfigSynonyms synonyms) {
-        return new OpenSearchSearchHandler(getClient(), queryTimeoutSec, synonyms);
+    public SearchHandler<SimpleSearchRequest> createSearchHandler(ApiServerConfig config, @Nullable ConfigSynonyms synonyms) {
+        return new OpenSearchSearchHandler(getClient(), config.getQueryTimeout(), config.getDefaultLanguage(), synonyms);
     }
 
     public SearchHandler<StructuredSearchRequest> createStructuredSearchHandler(int queryTimeoutSec) {

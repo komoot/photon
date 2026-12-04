@@ -100,7 +100,7 @@ public class PhotonResultAssert extends AbstractAssert<PhotonResultAssert, Photo
     public PhotonResultAssert hasLocalisedFieldValue(String field, String locale, Object expected) {
         isNotNull();
 
-        Object value = actual.getLocalised(field, locale);
+        Object value = actual.getLocalisedWithFallback(field, locale, "default");
 
         if (value == null) {
             failWithMessage("Field '%s' is missing.", field);

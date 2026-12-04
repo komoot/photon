@@ -47,29 +47,9 @@ public class MockPhotonResult implements PhotonResult {
 
     @Override
     @Nullable
-    public String getLocalised(String key, String language, String... altNames) {
-        return getLocalisedWithFallback(key, language, null, altNames);
-    }
-
-    @Override
-    @Nullable
-    public String getLocalisedWithFallback(String key, String language, @Nullable String fallbackLanguage, String... altNames) {
-        var name = localized.get(key + "||" + language);
-        if (name != null) {
-            return name;
-        }
-        if (fallbackLanguage != null && !fallbackLanguage.equals(language)) {
-            name = localized.get(key + "||" + fallbackLanguage);
-            if (name != null) {
-                return name;
-            }
-        }
-        name = localized.get(key + "||default");
-        if (name != null) {
-            return name;
-        }
+    public String getLocalised(String key, String... altNames) {
         for (var nameKey : altNames) {
-            name = localized.get(key + "||" + nameKey);
+            var name = localized.get(key + "||" + nameKey);
             if (name != null) {
                 return name;
             }
