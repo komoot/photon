@@ -21,10 +21,17 @@ public interface PhotonResult {
     }
 
     @Nullable
-    String getLocalised(String key, String language, String... altNames);
+    String getLocalised(String key, String... altNames);
 
     @Nullable
-    String getLocalisedWithFallback(String key, String language, String fallbackLanguage, String... altNames);
+    default String getLocalisedWithFallback(String key, String language, String fallbackLanguage, String... altNames) {
+        var name = getLocalised(key, language, fallbackLanguage, "default");
+        if (name == null) {
+            name = getLocalised(key, altNames);
+        }
+
+        return name;
+    }
 
     double[] getCoordinates();
 

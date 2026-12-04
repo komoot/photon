@@ -13,12 +13,12 @@ public class QueryReranker {
     private static final Pattern WORD_BREAK_PATTERN = Pattern.compile("[-,.: ]+");
     private final String query;
     private final String language;
-    @Nullable private final String fallbackLanguage;
+    private final String fallbackLanguage;
     private final boolean isMultiTermQuery;
     private final boolean isFullQuery;
     @Nullable Map<String, String> synonyms;
 
-    public QueryReranker(String query, String language, @Nullable String fallbackLanguage,
+    public QueryReranker(String query, String language, String fallbackLanguage,
                          @Nullable Map<String, String> synonyms) {
         this.synonyms = synonyms;
         this.query = normalizeWithSynonyms(query);
@@ -70,7 +70,7 @@ public class QueryReranker {
 
 
         var hnrMatchScore = matchHousenumber(todo, result);
-        var streetName = result.getLocalised(DocFields.STREET, language);
+        var streetName = result.getLocalisedWithFallback(DocFields.STREET, language, fallbackLanguage);
         if (streetName != null) {
             streetName = normalizeWithSynonyms(streetName);
         }
@@ -101,10 +101,10 @@ public class QueryReranker {
         }
 
         // address parts, we want to rematch in the query
-        mapNames(result.getLocalised(DocFields.CITY, language), resultTerms);
-        mapNames(result.getLocalised(DocFields.STATE, language), resultTerms);
-        mapNames(result.getLocalised(DocFields.COUNTY, language), resultTerms);
-        mapNames(result.getLocalised(DocFields.DISTRICT, language), resultTerms);
+        mapNames(result.getLocalisedWithFallback(DocFields.CITY, language, fallbackLanguage), resultTerms);
+        mapNames(result.getLocalisedWithFallback(DocFields.STATE, language, fallbackLanguage), resultTerms);
+        mapNames(result.getLocalisedWithFallback(DocFields.COUNTY, language, fallbackLanguage), resultTerms);
+        mapNames(result.getLocalisedWithFallback(DocFields.DISTRICT, language, fallbackLanguage), resultTerms);
         var postcode = (String) result.get(DocFields.POSTCODE);
         if (postcode != null) {
             mapNames(postcode, resultTerms);
