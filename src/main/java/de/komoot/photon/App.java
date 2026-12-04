@@ -300,7 +300,7 @@ public class App {
                 dbProperties.getLanguages(), dbProperties.getImportDate(), dbProperties.getSupportGeometries());
 
         MetricsConfig metrics = setupMetrics(args.getMetrics(), server.getClient());
-        final var formatter = new GeoJsonFormatter(args.isDebugModeEnabled());
+        final var formatter = new GeoJsonFormatter(args.isDebugModeEnabled(), args.getDefaultLanguage());
 
         photonServer = Javalin.create(config -> {
             config.router.ignoreTrailingSlashes = true;

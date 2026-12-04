@@ -9,7 +9,7 @@ import java.util.*;
 @NullMarked
 public class RequestBase {
     private String language = "default";
-    @Nullable private String defaultLanguage = null;
+    private String defaultLanguage = "default";
     private int limit = 15;
     private boolean debug = false;
     private boolean dedupe = true;
@@ -24,7 +24,6 @@ public class RequestBase {
         return language;
     }
 
-    @Nullable
     public String getDefaultLanguage() {
         return defaultLanguage;
     }
@@ -65,7 +64,7 @@ public class RequestBase {
         this.language = language;
     }
 
-    public void setDefaultLanguage(@Nullable String defaultLanguage) {
+    public void setDefaultLanguage(String defaultLanguage) {
         this.defaultLanguage = defaultLanguage;
     }
 

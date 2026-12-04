@@ -24,7 +24,7 @@ public interface PhotonResult {
     String getLocalised(String key, String language, String... altNames);
 
     @Nullable
-    String getLocalisedWithFallback(String key, String language, @Nullable String fallbackLanguage, String... altNames);
+    String getLocalisedWithFallback(String key, String language, String fallbackLanguage, String... altNames);
 
     double[] getCoordinates();
 

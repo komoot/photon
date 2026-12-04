@@ -3,7 +3,6 @@ package de.komoot.photon.searcher;
 import de.komoot.photon.opensearch.DocFields;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.util.List;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
@@ -11,14 +10,14 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 class GeoJsonFormatterTest {
 
     @Test
-    void testConvertPointToGeojson() throws IOException {
-        GeoJsonFormatter formatter = new GeoJsonFormatter();
+    void testConvertPointToGeojson() {
+        GeoJsonFormatter formatter = new GeoJsonFormatter(false, "default");
 
         final var allPointResults = List.of(
             createDummyPointResult("99999", "Park Foo", "leisure", "park"),
             createDummyPointResult("88888", "Bar Park", "amenity", "bar"));
 
-        String geojsonString = formatter.convert(allPointResults, "en", null,false, false, null);
+        String geojsonString = formatter.convert(allPointResults, "en", false, false, null);
 
         var features = assertThatJson(geojsonString).isObject()
                 .containsEntry("type", "FeatureCollection")
@@ -42,13 +41,13 @@ class GeoJsonFormatterTest {
     }
 
     @Test
-    void testConvertGeometryToGeojson() throws IOException {
-        GeoJsonFormatter formatter = new GeoJsonFormatter();
+    void testConvertGeometryToGeojson() {
+        GeoJsonFormatter formatter = new GeoJsonFormatter(false, "default");
 
         final var allResults = List.of(
                 createDummyGeometryResult("99999", "Park Foo", "leisure", "park"));
 
-        String geojsonString = formatter.convert(allResults, "en", null,true, false, null);
+        String geojsonString = formatter.convert(allResults, "en", true, false, null);
 
         assertThatJson(geojsonString).isObject()
                 .containsEntry("type", "FeatureCollection")
@@ -60,8 +59,8 @@ class GeoJsonFormatterTest {
     }
 
     @Test
-    void testFallbackLanguageForLocalisedFields() throws IOException {
-        GeoJsonFormatter formatter = new GeoJsonFormatter();
+    void testFallbackLanguageForLocalisedFields() {
+        GeoJsonFormatter formatter = new GeoJsonFormatter(false, "en");
 
         final var result = new MockPhotonResult()
                 .putLocalized(DocFields.NAME, "default", "Αθήνα")
@@ -72,7 +71,7 @@ class GeoJsonFormatterTest {
                 .put(DocFields.OSM_VALUE, "city")
                 .putGeometry("{\"type\":\"Point\", \"coordinates\": [42, 21]}");
 
-        String geojsonString = formatter.convert(List.of(result), "nl", "en", false, false, null);
+        String geojsonString = formatter.convert(List.of(result), "nl", false, false, null);
 
         assertThatJson(geojsonString).isObject()
                 .node("features").isArray().hasSize(1)
@@ -83,8 +82,8 @@ class GeoJsonFormatterTest {
     }
 
     @Test
-    void testLocalLanguageFallbackWhenFallbackLanguageIsUnset() throws IOException {
-        GeoJsonFormatter formatter = new GeoJsonFormatter();
+    void testLocalLanguageFallbackWhenFallbackLanguageIsUnset() {
+        GeoJsonFormatter formatter = new GeoJsonFormatter(false, "default");
 
         final var result = new MockPhotonResult()
                 .putLocalized(DocFields.NAME, "default", "Αθήνα")
@@ -93,7 +92,7 @@ class GeoJsonFormatterTest {
                 .put(DocFields.OSM_VALUE, "city")
                 .putGeometry("{\"type\":\"Point\", \"coordinates\": [42, 21]}");
 
-        String geojsonString = formatter.convert(List.of(result), "nl",  null,false, false, null);
+        String geojsonString = formatter.convert(List.of(result), "nl",  false, false, null);
 
         assertThatJson(geojsonString).isObject()
                 .node("features").isArray().hasSize(1)

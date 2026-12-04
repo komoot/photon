@@ -12,7 +12,7 @@ import java.util.List;
 @NullMarked
 public interface ResultFormatter {
 
-    String convert(List<? extends PhotonResult> results, String language, @Nullable String fallbackLanguage,
+    String convert(List<? extends PhotonResult> results, String language,
                    boolean withGeometry, boolean withDebugInfo, @Nullable String queryDebugInfo) throws IOException;
 
     String formatError(Exception exception);

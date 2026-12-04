@@ -39,16 +39,14 @@ public class GeoJsonFormatter implements ResultFormatter {
             List.of(DocFields.EXTRA, GeoJsonFields.EXTRA));
 
     private final boolean enableDebugMode;
+    private final String defaultLanguage;
     private final JsonMapper prettyPrintMapper = JsonMapper.builder()
                     .configure(SerializationFeature.INDENT_OUTPUT, true)
                     .build();
 
-    public GeoJsonFormatter() {
-        this.enableDebugMode = false;
-    }
-
-    public GeoJsonFormatter(boolean enableDebugMode) {
+    public GeoJsonFormatter(boolean enableDebugMode, String defaultLanguage) {
         this.enableDebugMode = enableDebugMode;
+        this.defaultLanguage = defaultLanguage;
     }
 
     @Override
@@ -87,7 +85,6 @@ public class GeoJsonFormatter implements ResultFormatter {
 
     @Override
     public String convert(List<? extends PhotonResult> results, String language,
-                          @Nullable String fallbackLanguage,
                           boolean withGeometry, boolean withDebugInfo,
                           @Nullable String queryDebugInfo) {
         final var writer = new StringWriter();
@@ -115,10 +112,10 @@ public class GeoJsonFormatter implements ResultFormatter {
                     put(gen, line.get(1), result.get(line.get(0)));
                 }
 
-                put(gen, GeoJsonFields.NAME, result.getLocalisedWithFallback(DocFields.NAME, language, fallbackLanguage, NAME_PRECEDENCE));
+                put(gen, GeoJsonFields.NAME, result.getLocalisedWithFallback(DocFields.NAME, language, defaultLanguage, NAME_PRECEDENCE));
 
                 for (var line : KEYS_LANG_SPEC) {
-                    put(gen, line.get(1), result.getLocalisedWithFallback(line.get(0), language, fallbackLanguage));
+                    put(gen, line.get(1), result.getLocalisedWithFallback(line.get(0), language, defaultLanguage));
                 }
 
                 for (var line : KEYS_POST_ADDRESS) {
