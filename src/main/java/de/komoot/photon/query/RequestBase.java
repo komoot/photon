@@ -9,7 +9,6 @@ import java.util.*;
 @NullMarked
 public class RequestBase {
     private String language = "default";
-    private String defaultLanguage = "default";
     private int limit = 15;
     private boolean debug = false;
     private boolean dedupe = true;
@@ -22,10 +21,6 @@ public class RequestBase {
 
     public String getLanguage() {
         return language;
-    }
-
-    public String getDefaultLanguage() {
-        return defaultLanguage;
     }
 
     public int getLimit() {
@@ -62,10 +57,6 @@ public class RequestBase {
 
     public void setLanguage(String language) {
         this.language = language;
-    }
-
-    public void setDefaultLanguage(String defaultLanguage) {
-        this.defaultLanguage = defaultLanguage;
     }
 
     public void setLimit(@Nullable Integer limit, int maxLimit) {

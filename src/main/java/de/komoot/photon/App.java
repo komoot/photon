@@ -379,7 +379,7 @@ public class App {
                                 args.getMaxResults(),
                                 dbProperties.getSupportGeometries(),
                                 normalizer),
-                        server.createSearchHandler(args.getQueryTimeout(), synonyms),
+                        server.createSearchHandler(args, synonyms),
                         formatter));
 
                 config.routes.get("/structured", new GenericSearchHandler<>(
