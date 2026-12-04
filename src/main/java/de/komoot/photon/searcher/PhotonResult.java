@@ -26,6 +26,10 @@ public interface PhotonResult {
     @Nullable
     String getLocalisedWithFallback(String key, String language, @Nullable String fallbackLanguage, String... altNames);
 
+    /** Value for exactly this language, without fallback. */
+    @Nullable
+    String getLocalisedExact(String key, String language);
+
     double[] getCoordinates();
 
     double @Nullable [] getExtent();

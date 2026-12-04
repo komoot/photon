@@ -53,6 +53,12 @@ public class MockPhotonResult implements PhotonResult {
 
     @Override
     @Nullable
+    public String getLocalisedExact(String key, String language) {
+        return localized.get(key + "||" + language);
+    }
+
+    @Override
+    @Nullable
     public String getLocalisedWithFallback(String key, String language, @Nullable String fallbackLanguage, String... altNames) {
         var name = localized.get(key + "||" + language);
         if (name != null) {
