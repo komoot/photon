@@ -26,15 +26,13 @@ public demo server at [photon.komoot.io](https://photon.komoot.io).
 ## Demo server
 
 You can try out photon via the demo server at
-[https://photon.komoot.io](http://photon.komoot.io). You are welcome to use
-the API for your project as long as the number of requests stay in a reasonable
-limit. Extensive usage will be throttled or completely banned. We do not
-give guarantees for availability and reserve the right to implement changes
-without notice.
+[https://photon.komoot.io](http://photon.komoot.io). It is okay to also use
+this server in projects where you have very occasional searches to make.
+For anything else, please set up your own instance of photon. It is as simple
+as downloading two files and starting the server. See instructions below.
 
-*If you have a larger number of requests to make, please consider setting up
-your own private instance. It is as simple as downloading two files and starting
-the server. See instructions below.*
+*There are no guarantees for availability of the demo server and we reserve
+the right to implement changes and experimental features without notice.*
 
 ## Installation
 
