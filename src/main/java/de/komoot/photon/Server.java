@@ -269,8 +269,18 @@ public class Server {
         return new de.komoot.photon.opensearch.Updater(transport);
     }
 
-    public SearchHandler<SimpleSearchRequest> createSearchHandler(ApiServerConfig config, @Nullable ConfigSynonyms synonyms) {
-        return new OpenSearchSearchHandler(getClient(), config.getQueryTimeout(), config.getDefaultLanguage(), synonyms);
+    public SearchHandler<SimpleSearchRequest> createSearchHandler(ApiServerConfig config,
+                                                                  DatabaseProperties dbProperties,
+                                                                  @Nullable ConfigSynonyms synonyms) {
+        var rerankNormRules = dbProperties.getRerankNormalizerRules();
+        LOGGER.info("Saved norm rules: {}", rerankNormRules);
+        if (rerankNormRules == null) {
+            // Makes it backwards-compatible with databases not imported with rerank rules.
+            rerankNormRules = AnalyzerConfig.createDefault().getRerankNormalizerRules();
+            LOGGER.info("Final norm rules: {}", rerankNormRules);
+        }
+        return new OpenSearchSearchHandler(getClient(), config.getQueryTimeout(), config.getDefaultLanguage(),
+                rerankNormRules, synonyms);
     }
 
     public SearchHandler<StructuredSearchRequest> createStructuredSearchHandler(int queryTimeoutSec) {

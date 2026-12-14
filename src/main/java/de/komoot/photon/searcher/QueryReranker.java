@@ -1,27 +1,27 @@
 package de.komoot.photon.searcher;
 
+import de.komoot.photon.ConfigSynonyms;
+import de.komoot.photon.analyzer.normalization.Normalizer;
 import de.komoot.photon.nominatim.model.PostcodeUtils;
 import de.komoot.photon.opensearch.DocFields;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
 @NullMarked
 public class QueryReranker {
-    private static final Pattern WORD_BREAK_PATTERN = Pattern.compile("[-,.: ]+");
+    private final Normalizer normalizer;
     private final String query;
     private final String language;
     private final String fallbackLanguage;
     private final boolean isMultiTermQuery;
     private final boolean isFullQuery;
-    @Nullable Map<String, String> synonyms;
 
     public QueryReranker(String query, String language, String fallbackLanguage,
-                         @Nullable Map<String, String> synonyms) {
-        this.synonyms = synonyms;
-        this.query = normalizeWithSynonyms(query);
+                         List<String> normRules, @Nullable ConfigSynonyms synonyms) {
+        this.normalizer = makeNormalizer(normRules, synonyms);
+        this.query = normalize(query);
         this.language = language;
         this.fallbackLanguage = fallbackLanguage;
         this.isMultiTermQuery = query.indexOf(',') >= 0;
@@ -39,7 +39,7 @@ public class QueryReranker {
     private double rescore(PhotonResult result) {
         var localeName = result.getLocalisedWithFallback(DocFields.NAME, language, fallbackLanguage, GeoJsonFormatter.NAME_PRECEDENCE);
         if (localeName != null) {
-            localeName = normalizeWithSynonyms(localeName);
+            localeName = normalize(localeName);
             if (!isMultiTermQuery) {
                 if (query.equals(localeName)) {
                     return 1.0;
@@ -72,7 +72,7 @@ public class QueryReranker {
         var hnrMatchScore = matchHousenumber(todo, result);
         var streetName = result.getLocalisedWithFallback(DocFields.STREET, language, fallbackLanguage);
         if (streetName != null) {
-            streetName = normalizeWithSynonyms(streetName);
+            streetName = normalize(streetName);
         }
 
         if (hnrMatchScore > 0.0) {
@@ -201,7 +201,7 @@ public class QueryReranker {
 
     private double matchCountry(StringBuilder todo, @Nullable String name) {
         if (name != null) {
-            var norm = " " + normalizeWithSynonyms(name) + " ";
+            var norm = " " + normalize(name) + " ";
 
             if (norm.length() < todo.length()) {
                 var todoAsString = todo.toString();
@@ -219,25 +219,9 @@ public class QueryReranker {
         return 0.0;
     }
 
-    private String normalizeWithSynonyms(String in) {
-        var norm = normalize(in);
-        if (synonyms == null || norm.isEmpty()) {
-            return norm;
-        }
-
-        var out = new StringBuilder(norm.length());
-	    for (var term : norm.split(" ")) {
-	        if (!out.isEmpty()) {
-	            out.append(' ');
-	        }
-	        out.append(synonyms.getOrDefault(term, term));
-	    }
-
-        return out.toString();
-    }
-
-    static private String normalize(String in) {
-        return WORD_BREAK_PATTERN.matcher(in.toLowerCase()).replaceAll(" ").strip();
+    private String normalize(String in) {
+        // Surrounding spaces necessary to make synonym replacement work
+        return normalizer.transform(" " + in + " ").strip();
     }
 
     private List<String> secondaryNames(PhotonResult result) {
@@ -252,7 +236,7 @@ public class QueryReranker {
     private void mapNames(@Nullable String in, ArrayList<String> list) {
         if (in != null) {
             for (var s : in.split(";")) {
-                var finname = normalizeWithSynonyms(s);
+                var finname = normalize(s);
                 if (!finname.isEmpty()) {
                     list.add(finname);
                 }
@@ -260,24 +244,28 @@ public class QueryReranker {
         }
     }
 
-    @Nullable public static Map<String, String> synonymMap(List<String> synonyms) {
-	    var map = new HashMap<String, String>();
+    private Normalizer makeNormalizer(List<String> rerankRules, @Nullable ConfigSynonyms synonyms) {
+        var icuRules = new ArrayList<>(rerankRules);
 
-        for (var rule : synonyms) {
-            String canonical = null;
-            for (var term : rule.split(",")) {
-                var norm = normalize(term);
-                if (!norm.isEmpty()) {
-                    if (canonical == null) {
-                        canonical = norm;
+        if (synonyms != null && synonyms.getSearchSynonyms() != null) {
+            var tempNorm = Normalizer.fromICURules("temp-synonym-normalizer", icuRules);
+
+            for (var rule : synonyms.getSearchSynonyms()) {
+                String canonical = null;
+                for (var term : rule.split(",")) {
+                    var norm = tempNorm.transform(term).strip();
+                    if (!norm.isEmpty() && !norm.contains("'")) {
+                        if (canonical == null) {
+                            canonical = norm;
+                        } else {
+                            icuRules.add(String.format(" ' ' { '%s' } ' ' > '%s'", norm, canonical));
+                        }
                     }
-                    map.put(norm, canonical);
                 }
             }
         }
 
-	    return map.isEmpty() ? null : map;
-
+        icuRules.add(":: NFD"); // mandatory for accent edit distance later
+        return Normalizer.fromICURules("photon-reranker-norm", icuRules);
     }
-
 }

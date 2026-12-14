@@ -1,22 +1,29 @@
 package de.komoot.photon.searcher;
 
+import de.komoot.photon.ConfigSynonyms;
+import de.komoot.photon.analyzer.config.AnalyzerConfig;
 import org.assertj.core.api.AbstractAssert;
 
 import java.util.Arrays;
 import java.util.List;
 
 public class QueryReRankerAssert extends AbstractAssert<QueryReRankerAssert, QueryReranker> {
+    private static final List<String> RERANK_NORMALIZER_RULES = AnalyzerConfig.createDefault().getRerankNormalizerRules();
+
     public QueryReRankerAssert(QueryReranker actual) {
         super(actual, QueryReRankerAssert.class);
     }
 
     public static QueryReRankerAssert assertThat(String query, String language) {
-        return new QueryReRankerAssert(new QueryReranker(query, language, null, null));
+        return new QueryReRankerAssert(
+                new QueryReranker(query, language, "default", RERANK_NORMALIZER_RULES, null));
     }
 
     public static QueryReRankerAssert assertThat(String query, String language, String... synonymRules) {
-        return new QueryReRankerAssert(new QueryReranker(query, language, null,
-                QueryReranker.synonymMap(Arrays.stream(synonymRules).toList())));
+        var synCfg = new ConfigSynonyms();
+        synCfg.setSearchSynonyms(Arrays.stream(synonymRules).toList());
+        return new QueryReRankerAssert(
+                new QueryReranker(query, language, "default", RERANK_NORMALIZER_RULES, synCfg));
     }
 
     public QueryReRankerAssert ranksResultsInOrder(PhotonResult... results) {

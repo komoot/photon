@@ -2,10 +2,12 @@ package de.komoot.photon.analyzer.normalization;
 
 import com.ibm.icu.text.ReplaceableString;
 import com.ibm.icu.text.Transliterator;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@NullMarked
 public class ICUNormalizer implements Normalizer {
     private final List<Transliterator> transliterators = new ArrayList<>();
 

@@ -1,5 +1,8 @@
 package de.komoot.photon.analyzer.normalization;
 
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked
 public class NullNormalizer implements Normalizer {
 
     private final static class SharedWrapper {

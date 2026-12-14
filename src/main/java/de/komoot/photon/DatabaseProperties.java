@@ -33,6 +33,7 @@ public class DatabaseProperties {
     // Normalization of database input and queries.
     // This must remain stable over the existence of the database.
     private List<String> inputNormalizerRules = List.of();
+    @Nullable private List<String> rerankNormalizerRules = null;
 
     @SuppressWarnings("unused")
     public void setDatabaseVersion(String version) {
@@ -152,5 +153,13 @@ public class DatabaseProperties {
 
     public void setInputNormalizerRules(List<String> inputNormalizerRules) {
         this.inputNormalizerRules = inputNormalizerRules;
+    }
+
+    public @Nullable List<String> getRerankNormalizerRules() {
+        return rerankNormalizerRules;
+    }
+
+    public void setRerankNormalizerRules(List<String> rerankNormalizerRules) {
+        this.rerankNormalizerRules = rerankNormalizerRules;
     }
 }

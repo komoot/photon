@@ -15,7 +15,6 @@ import org.opensearch.client.opensearch.core.SearchResponse;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 @NullMarked
 public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchRequest> {
@@ -24,14 +23,16 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
     private final OpenSearchClient client;
     private final String queryTimeout;
     private final String defaultLanguage;
-    @Nullable private final Map<String, String> synonyms;
+    private final List<String> rerankNormRules;
+    @Nullable private final ConfigSynonyms synonyms;
 
-    public OpenSearchSearchHandler(OpenSearchClient client, int queryTimeout, String defaultLanguage, @Nullable ConfigSynonyms synonyms) {
+    public OpenSearchSearchHandler(OpenSearchClient client, int queryTimeout, String defaultLanguage,
+                                   List<String> rerankNormRules, @Nullable ConfigSynonyms synonyms) {
         this.client = client;
         this.queryTimeout = queryTimeout + "s";
         this.defaultLanguage = defaultLanguage;
-        this.synonyms = (synonyms == null || synonyms.getSearchSynonyms() == null)
-                ? null : QueryReranker.synonymMap(synonyms.getSearchSynonyms());
+        this.rerankNormRules = rerankNormRules;
+        this.synonyms = synonyms;
     }
 
     @Override
@@ -68,7 +69,7 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
         }
 
         if (request.getQuery() != null) {
-            new QueryReranker(request.getQuery(), request.getLanguage(), defaultLanguage, synonyms)
+            new QueryReranker(request.getQuery(), request.getLanguage(), defaultLanguage, rerankNormRules, synonyms)
                     .rerank(candidates);
         }
 

@@ -128,11 +128,13 @@ public class ESBaseTester {
     protected void setAnalyzerConfig(String config) {
         analyzerConfig = YAMLMapper.shared().readValue(config, AnalyzerConfig.class);
         dbProperties.setInputNormalizerRules(analyzerConfig.getInputNormalizerRules());
+        dbProperties.setRerankNormalizerRules(analyzerConfig.getRerankNormalizerRules());
     }
 
     protected void setDefaultAnalyzerConfig() {
         analyzerConfig = AnalyzerConfig.createDefault();
         dbProperties.setInputNormalizerRules(analyzerConfig.getInputNormalizerRules());
+        dbProperties.setRerankNormalizerRules(analyzerConfig.getRerankNormalizerRules());
     }
 
     protected void refresh() {
