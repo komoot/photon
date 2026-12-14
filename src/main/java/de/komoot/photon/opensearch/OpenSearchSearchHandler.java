@@ -22,17 +22,13 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
     private static final double NEG_DECAY_FACTOR = Math.log(0.5);
     private final OpenSearchClient client;
     private final String queryTimeout;
-    private final String defaultLanguage;
-    private final List<String> rerankNormRules;
-    @Nullable private final ConfigSynonyms synonyms;
+    private final QueryReranker queryReranker;
 
     public OpenSearchSearchHandler(OpenSearchClient client, int queryTimeout, String defaultLanguage,
                                    List<String> rerankNormRules, @Nullable ConfigSynonyms synonyms) {
         this.client = client;
         this.queryTimeout = queryTimeout + "s";
-        this.defaultLanguage = defaultLanguage;
-        this.rerankNormRules = rerankNormRules;
-        this.synonyms = synonyms;
+        this.queryReranker = new QueryReranker(defaultLanguage, rerankNormRules, synonyms);
     }
 
     @Override
@@ -69,8 +65,7 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
         }
 
         if (request.getQuery() != null) {
-            new QueryReranker(request.getQuery(), request.getLanguage(), defaultLanguage, rerankNormRules, synonyms)
-                    .rerank(candidates);
+            candidates.forEach(queryReranker.forQuery(request.getQuery(), request.getLanguage()));
         }
 
         ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
