@@ -46,30 +46,32 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
 
         var candidates = ResultScorer.makeHitList(results);
 
-        for (var r : candidates) {
-            r.adjustScoreByImportance(IMPORTANCE_FACTOR * request.getImportanceWeight());
-        }
-
-        if (request.hasLocationBias()) {
-            double decay = NEG_DECAY_FACTOR / request.getDecayRadiusForBias();
+        if (candidates.size() > 1) {
             for (var r : candidates) {
-                assert request.getLocationForBias() != null;
-                r.adjustScoreByLocationBias(
-                        request.getLocationForBias(),
-                        IMPORTANCE_FACTOR,
-                        1 - request.getImportanceWeight(),
-                        request.getRadiusForBias(),
-                        decay
-                );
+                r.adjustScoreByImportance(IMPORTANCE_FACTOR * request.getImportanceWeight());
             }
-        }
 
-        if (request.getQuery() != null) {
-            candidates.forEach(queryReranker.forQuery(request.getQuery(), request.getLanguage()));
-        }
+            if (request.hasLocationBias()) {
+                double decay = NEG_DECAY_FACTOR / request.getDecayRadiusForBias();
+                for (var r : candidates) {
+                    assert request.getLocationForBias() != null;
+                    r.adjustScoreByLocationBias(
+                            request.getLocationForBias(),
+                            IMPORTANCE_FACTOR,
+                            1 - request.getImportanceWeight(),
+                            request.getRadiusForBias(),
+                            decay
+                    );
+                }
+            }
 
-        ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
-        candidates.sort(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+            if (request.getQuery() != null) {
+                candidates.forEach(queryReranker.forQuery(request.getQuery(), request.getLanguage()));
+            }
+
+            ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
+            candidates.sort(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+        }
 
         return candidates;
     }
