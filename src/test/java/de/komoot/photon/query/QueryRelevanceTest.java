@@ -97,7 +97,7 @@ class QueryRelevanceTest extends BaseTesterQuery {
                 createDoc("place", "suburb", 1000, "name", "Sky River"),
                 createDoc("place", "village", 1001, "name", "Riven"));
 
-        assertSearchOsmIds("river", 1000, 1001);
+        assertSearchOsmIds("river", 1001, 1000);
     }
 
     @Test

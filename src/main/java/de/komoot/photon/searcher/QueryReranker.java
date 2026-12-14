@@ -2,7 +2,7 @@ package de.komoot.photon.searcher;
 
 import de.komoot.photon.ConfigSynonyms;
 import de.komoot.photon.analyzer.normalization.Normalizer;
-import de.komoot.photon.nominatim.model.PostcodeUtils;
+import de.komoot.photon.common.EditDistance;
 import de.komoot.photon.opensearch.DocFields;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -14,244 +14,55 @@ import java.util.function.Consumer;
 public class QueryReranker {
     private final Normalizer normalizer;
     private final String fallbackLanguage;
+    private final List<String> nameVariants;
 
     public QueryReranker(String fallbackLanguage, List<String> normRules, @Nullable ConfigSynonyms synonyms) {
         this.normalizer = makeNormalizer(normRules, synonyms);
         this.fallbackLanguage = fallbackLanguage;
+
+        if (fallbackLanguage.equals("default")) {
+            nameVariants = List.of(fallbackLanguage, "alt");
+        } else {
+            nameVariants = List.of(fallbackLanguage, "default", "alt");
+        }
     }
 
     public Consumer<PhotonResult> forQuery(String query, String language) {
-        return new ContinuousQueryScorer(query, language);
+        boolean multiPhrase = false;
+
+        var normQuery = new StringBuilder();
+        for (var part : query.split(",")) {
+            var normPart = normalize(part);
+            if (normPart != null) {
+                if (!normQuery.isEmpty()) {
+                    normQuery.append(',');
+                    multiPhrase = true;
+                }
+                normQuery.append(normPart);
+            }
+        }
+
+        if (normQuery.isEmpty()) {
+            return p -> {};
+        }
+
+        boolean fullSearch = query.endsWith(" ");
+
+        if (!multiPhrase && !fullSearch && normQuery.length() < 5) {
+            return new ShortQueryScorer(normQuery.toString(), language);
+        }
+
+        return new FullQueryScorer(normQuery.toString(), language, fullSearch, multiPhrase);
     }
 
-    class ContinuousQueryScorer implements Consumer<PhotonResult> {
-        private final String query;
-        private final String language;
-        private final boolean isMultiTermQuery;
-        private final boolean isFullQuery;
-
-        ContinuousQueryScorer(String query, String language) {
-            this.query = normalize(query);
-            this.language = language;
-            this.isMultiTermQuery = query.indexOf(',') >= 0;
-            this.isFullQuery = query.endsWith(" ");
+    @Nullable private String normalize(@Nullable String input) {
+        if (input == null || input.isBlank()) {
+            return null;
         }
+        // surrounding spaces needed to make synonyms work
+        var norm = normalizer.transform(" " + input + " ").strip();
 
-        @Override
-        public void accept(PhotonResult result) {
-            if (!query.isEmpty()) {
-                result.adjustScore(rescore(result), "query reranking");
-            }
-
-        }
-
-        private double rescore(PhotonResult result) {
-            var localeName = result.getLocalisedWithFallback(DocFields.NAME, language, fallbackLanguage, GeoJsonFormatter.NAME_PRECEDENCE);
-            if (localeName != null) {
-                localeName = normalize(localeName);
-                if (!isMultiTermQuery) {
-                    if (query.equals(localeName)) {
-                        return 1.0;
-                    }
-                    if (localeName.startsWith(query)) {
-                        if (localeName.charAt(query.length()) == ' ') {
-                            return 0.9;
-                        }
-                        if (!isFullQuery) {
-                            return 0.8;
-                        }
-                    }
-                }
-            }
-
-            double matches = 0.0;
-            var todo = new StringBuilder(" " + query + " ");
-            var resultTerms = new ArrayList<String>();
-
-            var ccMatch = matchCountry(todo, (String) result.get(DocFields.COUNTRYCODE));
-            if (ccMatch <= 0.0) {
-                ccMatch = matchCountry(todo, result.getLocalised(DocFields.COUNTRY, language));
-                if (ccMatch <= 0.0) {
-                    ccMatch = matchCountry(todo, result.getLocalised(DocFields.COUNTRY, "default"));
-                }
-            }
-            matches += 0.85 * ccMatch;
-
-
-            var hnrMatchScore = matchHousenumber(todo, result);
-            var streetName = result.getLocalisedWithFallback(DocFields.STREET, language, fallbackLanguage);
-            if (streetName != null) {
-                streetName = normalize(streetName);
-            }
-
-            if (hnrMatchScore > 0.0) {
-                matches += hnrMatchScore;
-                matches += matchMainTerm(todo, streetName);
-                if (localeName != null) {
-                    resultTerms.add(localeName);
-                }
-                resultTerms.addAll(secondaryNames(result));
-            } else {
-                var mainMatch = matchMainTerm(todo, localeName);
-                for (var name : secondaryNames(result)) {
-                    if (mainMatch > 0.0) {
-                        break;  // only one of the names can be a match
-                    }
-                    mainMatch = matchMainTerm(todo, name) * 0.9;
-                }
-                matches += mainMatch;
-                if (streetName != null) {
-                    resultTerms.add(streetName);
-                }
-            }
-
-            if (todo.toString().isBlank()) {
-                return 0.8 * matches / query.length();
-            }
-
-            // address parts, we want to rematch in the query
-            mapNames(result.getLocalisedWithFallback(DocFields.CITY, language, fallbackLanguage), resultTerms);
-            mapNames(result.getLocalisedWithFallback(DocFields.STATE, language, fallbackLanguage), resultTerms);
-            mapNames(result.getLocalisedWithFallback(DocFields.COUNTY, language, fallbackLanguage), resultTerms);
-            mapNames(result.getLocalisedWithFallback(DocFields.DISTRICT, language, fallbackLanguage), resultTerms);
-            var postcode = (String) result.get(DocFields.POSTCODE);
-            if (postcode != null) {
-                mapNames(postcode, resultTerms);
-                mapNames(PostcodeUtils.postcodeAltName(postcode), resultTerms);
-            }
-            mapNames(result.getLocalised(DocFields.CITY, "default"), resultTerms);
-            mapNames(result.getLocalised(DocFields.STATE, "default"), resultTerms);
-            mapNames(result.getLocalised(DocFields.COUNTY, "default"), resultTerms);
-
-            var rematchWords = new ArrayList<String>();
-            // first try to match the full words, keep address parts that do not match
-            for (var term : resultTerms) {
-                var idx = todo.indexOf(" " + term + " ");
-                if (idx >= 0) {
-                    matches += 0.8 * term.length();
-                    todo.delete(idx + 1, idx + term.length() + 2);
-                    if (todo.toString().isBlank()) {
-                        return 0.8 * matches / query.length();
-                    }
-                    continue;
-                }
-                rematchWords.addAll(Arrays.asList(term.split(" ")));
-            }
-
-            // still query left to do, try prefix matching on remaining parts
-            for (var w : todo.toString().strip().split(" +")) {
-                for (var term : rematchWords) {
-                    if (term.startsWith(w)) {
-                        matches += 0.4 * w.length();
-                        break;
-                    }
-                }
-            }
-
-            if (matches == 0.0) {
-                // Not matching at all, still give it a slight boost when it is important.
-                return 0.5 * result.getImportance();
-            }
-
-            return 0.8 * matches / query.length();
-        }
-
-        private double matchMainTerm(StringBuilder todo, @Nullable String name) {
-            if (name == null) {
-                return 0.0;
-            }
-
-            var idx = todo.indexOf(" " + name + " ");
-            if (idx >= 0) {
-                todo.delete(idx + 1, idx + name.length() + 2);
-                return name.length();
-            }
-
-            var rematchWords = name.split(" +");
-
-            double matches = 0.0;
-
-            if (rematchWords.length > 1) {
-                for (var term : rematchWords) {
-                    idx = todo.indexOf(" " + term + " ");
-                    if (idx >= 0) {
-                        todo.delete(idx + 1, idx + term.length() + 2);
-                        matches += term.length();
-                    }
-                }
-            }
-
-            return matches * 0.6;
-        }
-
-        private double matchHousenumber(StringBuilder todo, PhotonResult result) {
-            var hnr = (String) result.get(DocFields.HOUSENUMBER);
-
-            if (hnr != null) {
-                var norm = normalize(hnr);
-                var idx = todo.indexOf(" " + norm + " ");
-                if (idx >= 0) {
-                    todo.delete(idx + 1, idx + norm.length() + 2);
-                    return norm.length();
-                }
-
-                var spaceIdx = norm.indexOf(' ');
-                if (spaceIdx > 0) {
-                    idx = todo.indexOf(" " + norm.substring(0, spaceIdx + 1));
-                    if (idx > 0) {
-                        todo.delete(idx + 1, idx + spaceIdx + 1);
-                        return 0.5 * spaceIdx;
-                    }
-                }
-            }
-
-            return 0.0;
-        }
-
-        private double matchCountry(StringBuilder todo, @Nullable String name) {
-            if (name != null) {
-                var norm = " " + normalize(name) + " ";
-
-                if (norm.length() < todo.length()) {
-                    var todoAsString = todo.toString();
-                    if (todoAsString.startsWith(norm)) {
-                        todo.delete(0, norm.length() - 1);
-                        return norm.length() - 2;
-                    }
-                    if (todoAsString.endsWith(norm)) {
-                        todo.delete(todo.length() - norm.length() + 1, todo.length());
-                        return norm.length() - 2;
-                    }
-                }
-            }
-
-            return 0.0;
-        }
-
-        private String normalize(String in) {
-            // Surrounding spaces necessary to make synonym replacement work
-            return normalizer.transform(" " + in + " ").strip();
-        }
-
-        private List<String> secondaryNames(PhotonResult result) {
-            var out = new ArrayList<String>();
-
-            mapNames(result.getLocalised(DocFields.NAME, "default"), out);
-            mapNames(result.getLocalised(DocFields.NAME, "alt"), out);
-
-            return out;
-        }
-
-        private void mapNames(@Nullable String in, ArrayList<String> list) {
-            if (in != null) {
-                for (var s : in.split(";")) {
-                    var finname = normalize(s);
-                    if (!finname.isEmpty()) {
-                        list.add(finname);
-                    }
-                }
-            }
-        }
+        return norm.isEmpty() ? null : norm;
     }
 
     private Normalizer makeNormalizer(List<String> rerankRules, @Nullable ConfigSynonyms synonyms) {
@@ -277,5 +88,312 @@ public class QueryReranker {
 
         icuRules.add(":: NFD"); // mandatory for accent edit distance later
         return Normalizer.fromICURules("photon-reranker-norm", icuRules);
+    }
+
+    private abstract class Scorer implements Consumer<PhotonResult> {
+        protected final String normQuery;
+        protected final String language;
+
+        protected Scorer(String normQuery, String language) {
+            this.normQuery = normQuery;
+            this.language = language;
+        }
+
+        @Override
+        public void accept(PhotonResult result) {
+            result.adjustScore(score(result), "query reranking (simple)");
+        }
+
+        abstract double score(PhotonResult result);
+
+        @Nullable String getPrimaryName(PhotonResult result, String field) {
+            return result.getLocalisedWithFallback(field, language, fallbackLanguage, GeoJsonFormatter.NAME_PRECEDENCE);
+        }
+    }
+
+    private class ShortQueryScorer extends Scorer {
+        private static final double MAX_SCORE_ALTNAME = 0.8;
+
+        public ShortQueryScorer(String normQuery, String language) {
+            super(normQuery, language);
+        }
+
+        @Override
+        public double score(PhotonResult result) {
+            Double maxScore = scoreName(getPrimaryName(result, DocFields.NAME), 1.0);
+            if (maxScore != null && maxScore >= MAX_SCORE_ALTNAME) {
+                return maxScore;
+            }
+
+            for (var key : nameVariants) {
+                var name = result.getLocalised(DocFields.NAME, key);
+                if (name != null) {
+                    for (var simpleName : name.split(";")) {
+                        Double score = scoreName(normalize(simpleName), MAX_SCORE_ALTNAME);
+                        if (score != null) {
+                            if (score >= MAX_SCORE_ALTNAME) {
+                                return score;
+                            }
+                            if (maxScore == null || score > maxScore) {
+                                maxScore = score;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return maxScore == null ? 0.0 : maxScore;
+        }
+
+        @Nullable Double scoreName(@Nullable String name, double max) {
+            String norm = normalize(name);
+            if (norm != null) {
+                return max - Integer.min(4, EditDistance.prefixDistance(normQuery, norm)) / 8.0;
+            }
+
+            return null;
+        }
+    }
+
+    private class FullQueryScorer extends Scorer {
+        private final boolean fullSearch;
+        private final boolean multiPhrase;
+        private final Map<String, String> normalizerCache = new HashMap<>();
+
+        private record WeightedString(String s, double weight) {}
+
+        private class WeightedStrings extends ArrayList<WeightedString> {
+
+            public void addDedupe(@Nullable String name, double weight) {
+                var norm = normalizeCached(name);
+                if (norm != null) {
+                    for (var wn : this) {
+                        if (wn.s.equals(norm)) {
+                            return;
+                        }
+                    }
+                    add(new WeightedString(norm, weight));
+                }
+            }
+        }
+
+        public FullQueryScorer(String normQuery, String language, boolean fullSearch, boolean multiPhrase) {
+            super(normQuery, language);
+            this.fullSearch = fullSearch;
+            this.multiPhrase = multiPhrase;
+        }
+
+        @Override
+        double score(PhotonResult result) {
+            var names = getNormalizedResultNames(result, DocFields.NAME, 1.0);
+
+            double maxScore = 0.0;
+            if (!multiPhrase && !names.isEmpty()) {
+                maxScore = fullQueryMatch(names);
+                if (maxScore > 0.3) {
+                    return maxScore;
+                }
+            }
+            return Math.max(maxScore, new AddressMatch().score(result, names));
+        }
+
+        private List<WeightedString> getNormalizedResultNames(PhotonResult result, String field, double weight) {
+            var names = new WeightedStrings();
+            names.addDedupe(getPrimaryName(result, field), weight);
+
+            for (var key : nameVariants) {
+                var name = result.getLocalised(field, key);
+                if (name != null) {
+                    for (var simpleName : name.split(";")) {
+                        names.addDedupe(simpleName, 0.8 * weight);
+                    }
+                }
+            }
+            return names;
+        }
+
+        @Nullable private String normalizeCached(@Nullable String input) {
+            if (input == null || input.isBlank()) {
+                return null;
+            }
+
+            return normalizerCache.computeIfAbsent(input.strip(), QueryReranker.this::normalize);
+        }
+
+        private double fullQueryMatch(List<WeightedString> names) {
+            double maxScore = 0.0;
+            var qlen = normQuery.length() - 2;
+            int maxDist = Integer.min(normQuery.length(), 8);
+            double scoreNorm = Double.max(maxDist, 10.0);
+            for (var name : names) {
+                if (qlen < name.s.length()) {
+                    var dist = EditDistance.prefixDistance(normQuery, name.s);
+                    if (dist < maxDist) {
+                        var score = name.weight * (1.0 - (dist / scoreNorm));
+                        if (score >= 1.0) {
+                            break;
+                        }
+                        if (score > maxScore) {
+                            maxScore = score;
+                        }
+                    }
+                }
+            }
+
+            return maxScore;
+        }
+
+        class AddressMatch {
+            private static final String[] MAJOR_ADDRESS_FIELDS = {DocFields.CITY, DocFields.STATE};
+            private static final String[] MINOR_ADDRESS_FIELDS = {DocFields.LOCALITY, DocFields.DISTRICT, DocFields.COUNTY};
+            private double total = 0.0;
+            private String leftQuery = normQuery;
+            private boolean leftFullSearch = fullSearch;
+            private final double scoreLen = normQuery.length();
+
+            private double score(PhotonResult result, List<WeightedString> names) {
+                if (!findInitial((String) result.get(DocFields.COUNTRYCODE))) {
+                    matchInitial(getNormalizedResultNames(result, DocFields.COUNTRY, 1.0));
+                }
+
+                boolean needHousenumber = true;
+                if (!names.isEmpty()) {
+                    needHousenumber = !matchInQuery(names, false);
+                    if (leftQuery.isEmpty()) {
+                        return total;
+                    }
+                }
+
+                var normHnr = normalize((String) result.get(DocFields.HOUSENUMBER));
+                if (normHnr != null) {
+                    needHousenumber = matchInQuery(List.of(new WeightedString(normHnr, 1.0)), true);
+                }
+
+                var normStreet = getNormalizedResultNames(result, DocFields.STREET, needHousenumber ? 1.0 : 0.8);
+                if (!normStreet.isEmpty()) {
+                    if (!matchInQuery(normStreet, false) && needHousenumber) {
+                        return Double.max(0.0, total - 0.2);
+                    }
+                    if (leftQuery.isEmpty()) {
+                        return total;
+                    }
+                } else if (needHousenumber) {
+                    return Double.max(0.0, total - 0.2);
+                }
+
+                var normPostcode = normalize((String) result.get(DocFields.POSTCODE));
+                if (normPostcode != null) {
+                    matchInQuery(List.of(new WeightedString(normPostcode, 0.8)), true);
+                    if (leftQuery.isEmpty()) {
+                        return total;
+                    }
+                }
+
+                for (var field: MAJOR_ADDRESS_FIELDS) {
+                    var norm = getNormalizedResultNames(result, field, 0.8);
+                    if (!norm.isEmpty()) {
+                        matchInQuery(norm, false);
+                        if (leftQuery.isEmpty()) {
+                            return total;
+                        }
+                    }
+                }
+
+                for (var field: MINOR_ADDRESS_FIELDS) {
+                    var norm = getNormalizedResultNames(result, field, 0.7);
+                    if (!norm.isEmpty()) {
+                        matchInQuery(norm, false);
+                        if (leftQuery.isEmpty()) {
+                            return total;
+                        }
+                    }
+                }
+
+                return total;
+            }
+
+            private boolean findInitial(@Nullable String name) {
+                var normName = normalizeCached(name);
+                if (normName != null) {
+                    var qLen = leftQuery.length();
+                    var nLen = normName.length();
+                    if (qLen > nLen) {
+                        if (leftQuery.endsWith(normName)) {
+                            var prev = leftQuery.charAt(qLen - nLen - 1);
+                            if (prev == ' ' || prev == ',') {
+                                return cutMatch(0, qLen - nLen, qLen, 1.0);
+                            }
+                        }
+                        if (leftQuery.startsWith(normName)) {
+                            var next = leftQuery.charAt(nLen);
+                            if (next == ' ' || next == ',') {
+                                return cutMatch(0, 0, nLen, 1.0);
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            private void matchInitial(List<WeightedString> names) {
+                EditDistance.Match max = null;
+                double nameWeight = 0.0;
+                for (var name : names) {
+                    var dist = EditDistance.inQueryDistance(leftQuery, name.s, leftFullSearch, false);
+                    if ((dist.start() == 0) ^ (dist.end() == leftQuery.length())) {
+                        if (max == null || dist.dist() < max.dist()) {
+                            max = dist;
+                            nameWeight = name.weight;
+                        }
+                        if (dist.dist() == 0) {
+                            break;
+                        }
+                    }
+                }
+
+                if (max != null) {
+                    cutMatch(max.dist(), max.start(), max.end(), nameWeight);
+                }
+            }
+
+            private boolean matchInQuery(List<WeightedString> names, boolean exact) {
+                EditDistance.Match max = null;
+                double nameWeight = 0.0;
+                for (var name : names) {
+                    var dist = EditDistance.inQueryDistance(leftQuery, name.s, leftFullSearch, exact);
+                    if (max == null || dist.dist() < max.dist()) {
+                        max = dist;
+                        nameWeight = name.weight;
+                    }
+                    if (dist.dist() == 0) {
+                        break;
+                    }
+                }
+
+                return max != null && cutMatch(max.dist(), max.start(), max.end(), nameWeight);
+            }
+
+            private boolean cutMatch(int dist, int start, int end, double weight) {
+                if (start < end) {
+                    var len = end - start;
+                    var score = 1.0 - (double) Integer.min(len, dist) / len;
+                    if (score > 0.1) {
+                        total += weight * score * len / scoreLen;
+                        if (start == 0) {
+                            leftQuery = leftQuery.substring(end).replaceFirst("^[ ,]+", "");
+                        } else if (end == leftQuery.length()) {
+                            leftQuery = leftQuery.substring(0, start).replaceFirst("[ ,]+$", "");
+                            leftFullSearch = true;
+                        } else {
+                            leftQuery = leftQuery.substring(0, start).replaceFirst("[ ,]+$", "")
+                                    + "," + leftQuery.substring(end).replaceFirst("^[ ,]+", "");
+                        }
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+        }
     }
 }

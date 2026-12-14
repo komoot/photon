@@ -8,7 +8,7 @@ normalization:
   reranking:
     - ":: lower"
     - ":: NFKC"
-    - "[^[:alnum:] [:Canonical_Combining_Class=Virama:]]+ > ' '"
+    - "[^[:alnum:] [:Canonical_Combining_Class=Virama:] [,]]+ > ' '"
 language-defaults-per-country: /BUILTIN/ /language-defaults-per-country.yaml
 variants:
   - type: lexical
