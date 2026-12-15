@@ -29,6 +29,10 @@ public class AnalyzerConfig {
         return normalizationRules.getOrDefault("input", List.of());
     }
 
+    public List<String> getRerankNormalizerRules() {
+        return normalizationRules.getOrDefault("reranking", List.of());
+    }
+
     public VariantProcessor createProcessor(Set<String> languages, List<String> normalizerRules) {
         var normalizer = normalizerRules.isEmpty()? NullNormalizer.shared() : new ICUNormalizer("PhotonInputNormalizer", normalizerRules);
         var transformers = new ArrayList<VariantConfig.FilterableGenerator>();

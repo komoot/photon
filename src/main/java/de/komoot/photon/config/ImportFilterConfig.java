@@ -77,6 +77,7 @@ public class ImportFilterConfig {
         dbProps.setSupportGeometries(importGeometryColumn);
         dbProps.setReverseOnly(reverseOnly);
         dbProps.setInputNormalizerRules(getAnalyzerConfig().getInputNormalizerRules());
+        dbProps.setRerankNormalizerRules(getAnalyzerConfig().getRerankNormalizerRules());
 
         if (extraTags != null) {
             dbProps.setExtraTags(extraTags);

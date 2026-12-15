@@ -57,6 +57,9 @@ public class OpenSearchResult implements PhotonResult {
     }
 
     public void setOpensearchScore(@Nullable Double opensearchScore) {
+        if (opensearchScore != null) {
+            scoreSource.add(new ScoreSource("OS score", opensearchScore));
+        }
         this.opensearchScore = opensearchScore;
     }
 

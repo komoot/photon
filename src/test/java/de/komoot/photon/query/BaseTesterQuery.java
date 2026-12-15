@@ -13,7 +13,7 @@ public class BaseTesterQuery extends ESBaseTester {
 
     protected List<PhotonResult> search(SimpleSearchRequest request) {
         return Collections.unmodifiableList(
-                getServer().createSearchHandler(new ApiServerConfig(), null).search(request));
+                getServer().createSearchHandler(new ApiServerConfig(), getProperties(), null).search(request));
     }
 
     protected List<PhotonResult> reverse(ReverseRequest request) {

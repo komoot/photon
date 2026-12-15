@@ -1,28 +1,23 @@
 package de.komoot.photon.searcher;
 
 import org.assertj.core.api.AbstractAssert;
+import org.assertj.core.api.DoubleAssert;
 
 import java.util.Arrays;
-import java.util.List;
 
 public class QueryReRankerAssert extends AbstractAssert<QueryReRankerAssert, QueryReranker> {
     public QueryReRankerAssert(QueryReranker actual) {
         super(actual, QueryReRankerAssert.class);
     }
 
-    public static QueryReRankerAssert assertThat(String query, String language) {
-        return new QueryReRankerAssert(new QueryReranker(query, language, null, null));
+    public static QueryReRankerAssert assertThat(QueryReranker reranker) {
+        return new QueryReRankerAssert(reranker);
     }
 
-    public static QueryReRankerAssert assertThat(String query, String language, String... synonymRules) {
-        return new QueryReRankerAssert(new QueryReranker(query, language, null,
-                QueryReranker.synonymMap(Arrays.stream(synonymRules).toList())));
-    }
-
-    public QueryReRankerAssert ranksResultsInOrder(PhotonResult... results) {
+    public void ranksResultsInOrder(String query, String language, PhotonResult... results) {
         isNotNull();
 
-        actual.rerank(Arrays.stream(results).toList());
+        Arrays.stream(results).forEach(actual().forQuery(query, language));
 
         Double prevScore = null;
         for (int i = 0; i < results.length; ++i) {
@@ -33,19 +28,13 @@ public class QueryReRankerAssert extends AbstractAssert<QueryReRankerAssert, Que
                 }
                 prevScore = newScore;
         }
-
-        return this;
     }
 
-    public QueryReRankerAssert scoresResultEqualTo(double score, PhotonResult result) {
+    public DoubleAssert resultScore(String query, String language, PhotonResult result) {
         isNotNull();
 
-        actual.rerank(List.of(result));
+        actual.forQuery(query, language).accept(result);
 
-        if (Math.abs(result.getScore() - score) > 0.00001) {
-            failWithActualExpectedAndMessage(result.getScore(), score, "Bad score");
-        }
-
-        return this;
+        return new DoubleAssert(result.getScore());
     }
 }

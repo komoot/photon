@@ -15,7 +15,6 @@ import org.opensearch.client.opensearch.core.SearchResponse;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 @NullMarked
 public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchRequest> {
@@ -23,15 +22,13 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
     private static final double NEG_DECAY_FACTOR = Math.log(0.5);
     private final OpenSearchClient client;
     private final String queryTimeout;
-    private final String defaultLanguage;
-    @Nullable private final Map<String, String> synonyms;
+    private final QueryReranker queryReranker;
 
-    public OpenSearchSearchHandler(OpenSearchClient client, int queryTimeout, String defaultLanguage, @Nullable ConfigSynonyms synonyms) {
+    public OpenSearchSearchHandler(OpenSearchClient client, int queryTimeout, String defaultLanguage,
+                                   List<String> rerankNormRules, @Nullable ConfigSynonyms synonyms) {
         this.client = client;
         this.queryTimeout = queryTimeout + "s";
-        this.defaultLanguage = defaultLanguage;
-        this.synonyms = (synonyms == null || synonyms.getSearchSynonyms() == null)
-                ? null : QueryReranker.synonymMap(synonyms.getSearchSynonyms());
+        this.queryReranker = new QueryReranker(defaultLanguage, rerankNormRules, synonyms);
     }
 
     @Override
@@ -49,31 +46,32 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
 
         var candidates = ResultScorer.makeHitList(results);
 
-        for (var r : candidates) {
-            r.adjustScoreByImportance(IMPORTANCE_FACTOR * request.getImportanceWeight());
-        }
-
-        if (request.hasLocationBias()) {
-            double decay = NEG_DECAY_FACTOR / request.getDecayRadiusForBias();
+        if (candidates.size() > 1) {
             for (var r : candidates) {
-                assert request.getLocationForBias() != null;
-                r.adjustScoreByLocationBias(
-                        request.getLocationForBias(),
-                        IMPORTANCE_FACTOR,
-                        1 - request.getImportanceWeight(),
-                        request.getRadiusForBias(),
-                        decay
-                );
+                r.adjustScoreByImportance(IMPORTANCE_FACTOR * request.getImportanceWeight());
             }
-        }
 
-        if (request.getQuery() != null) {
-            new QueryReranker(request.getQuery(), request.getLanguage(), defaultLanguage, synonyms)
-                    .rerank(candidates);
-        }
+            if (request.hasLocationBias()) {
+                double decay = NEG_DECAY_FACTOR / request.getDecayRadiusForBias();
+                for (var r : candidates) {
+                    assert request.getLocationForBias() != null;
+                    r.adjustScoreByLocationBias(
+                            request.getLocationForBias(),
+                            IMPORTANCE_FACTOR,
+                            1 - request.getImportanceWeight(),
+                            request.getRadiusForBias(),
+                            decay
+                    );
+                }
+            }
 
-        ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
-        candidates.sort(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+            if (request.getQuery() != null) {
+                candidates.forEach(queryReranker.forQuery(request.getQuery(), request.getLanguage()));
+            }
+
+            ResultScorer.adjustByNormalizedOpenSearchScore(candidates);
+            candidates.sort(Comparator.comparingDouble(PhotonResult::getScore).reversed());
+        }
 
         return candidates;
     }
