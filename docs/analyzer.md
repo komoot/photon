@@ -48,12 +48,9 @@ file is in. Otherwise, the absolute name will be used.
 
 ## Normalization
 
-Normalization transforms a name from one form to another. The original form
-of the name is invariably lost after normalization.
-
-The analyzer applies normalization at exactly one point, for _input_. Input
-may be names and address terms imported with the data, but it is also any
-query input during run-time.
+Normalization transforms a name from one form to another. The analyzer
+applies normalization in order to be able to compare names while ignoring
+unimportant details like capitalisation.
 
 The normalization section in the analyzer config looks as follows:
 
@@ -61,10 +58,12 @@ The normalization section in the analyzer config looks as follows:
 normalization:
   input:
     - ":: lower"
+  reranking:
+    - ":: lower:"
+    - ":: NFKC"
 ```
 
-There is exactly one sub-section "input" right now for the normalization of
-input. Normalization uses
+There is exactly tow sub-sections for the normalization of input. Normalization uses
 [ICU transform rules](https://unicode-org.github.io/icu/userguide/transforms/general/).
 The input sections needs to be a list where each item is either a single
 ICU transform rule or a _configuration include_ containing a list of transform
@@ -83,6 +82,45 @@ should always be surrounded by quotes to avoid issues.
 > The normalization section of the configuration is ignored when running updates.
 > Instead the normalization given during import read from the properties and used.
 > If you want to change the normalization rules, you need to reimport the database.
+
+### `input` normalization
+
+The normalization rules in the 'input' section are used on the incoming query
+and names in the database before any other variant processing is applied. It
+is used to remove any details from the string that are not relevant for
+matching a query against the database at all.
+
+### `reranking` normalization
+
+After all result candidates have been retrieved from the database, they are
+reranked by Photon according to how well they match the original query taking
+into account the language of the user. The 'reranking' normalization is applied
+before comparing query and result content.
+
+The reranker recognises two characters as special: spaces denote a token break
+and commas a phrase breaks. Make sure these are correctly preserved when
+writing your own rules.
+
+Phrase breaks will not be crossed when matching a single name unless the name
+itself has a comma. Thus a query "Atlon, Berlin" will rank higher a
+place "Atlon" in Berlin than a hotel named "Atlon Berlin".
+
+Token breaks are important because the reranker will apply less of a penalty
+when jumping over whole tokens in the name of a result. We'd want to recognise
+that the query "rue de gaulle" means the street "rue charles de gaulle". You
+can influence through normalization what is considered a token break. Take
+for example apostrophes. When normalizing them to a space, then "l'eglise"
+will be considered two tokens: `l`+`eglise`. When leaving them alone, then
+it remains a single token `l'eglise`. When now reranking a query 'eglise'
+against the name, the penalty in the first case will be lower because it
+is considered skipping over a token while in the latter case is considered
+a fuzzy matching with two deletions (`l` + `´`).
+
+Note that reranking will always apply a [NFD](https://en.wikipedia.org/wiki/Normalization_Form_Canonical_Decomposition#Normal_forms)
+decomposition as the final normalization step. This is required in order to
+correctly rank differences with accented characters: a query without accents
+will be considered a match with an accented name in the result but not the
+other way around.
 
 ## Language-defaults-per-country
 
