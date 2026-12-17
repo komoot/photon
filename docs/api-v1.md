@@ -5,6 +5,7 @@ photon provides the following endpoints:
 * [/api](#search) for forward search (finding a place by its name and address)
 * [/structured](#structured-search) for finding places by a well-formatted address
 * [/reverse](#reverse) for reverse geocoding (finding out what is at a given coordinate)
+* [/lookup](#lookup-by-osm-id) for retrieving places by their OSM ID
 * [/status](#status) as a health check of the server
 * (optional) `/update` endpoint for triggering updates,
   see [Usage/updates](usage.md#running-updates-via-the-api)
@@ -93,6 +94,31 @@ to reverse geocode within. The value has to be between 0 and 5000 km.
 
 The /reverse call can be customized with the
 [common parameters](#parameters-common-to-search-and-reverse).
+
+## Lookup by OSM ID
+
+```
+http://localhost:2322/lookup?ids=N240109189,W50637691,R62422
+```
+
+Returns the places with the given OSM IDs. This lets you retrieve
+a result from a previous search again by its `osm_type` and `osm_id`.
+
+The mandatory **ids** parameter is a comma-separated list of OSM IDs.
+Each ID consists of the OSM type (`N` for node, `W` for way, `R` for relation)
+followed by the numeric OSM ID. At most as many IDs as the maximum number
+of search results (`-max-results`) may be given.
+
+Results are returned in the order in which the IDs were requested. IDs that
+are not found are silently skipped. A single OSM object may return more than
+one result, for example when it has multiple addresses.
+
+The optional parameters **lang**, **geometry** and **debug** work as described
+in the [common parameters](#parameters-common-to-search-and-reverse).
+Other common parameters are not supported.
+
+The /lookup endpoint is only available for databases that were imported with
+a version of Photon that supports it. Older databases need to be reimported.
 
 ## Parameters common to Search and Reverse
 
