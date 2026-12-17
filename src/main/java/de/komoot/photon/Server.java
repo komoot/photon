@@ -4,6 +4,7 @@ import de.komoot.photon.analyzer.config.AnalyzerConfig;
 import de.komoot.photon.config.ApiServerConfig;
 import de.komoot.photon.config.PhotonDBConfig;
 import de.komoot.photon.opensearch.*;
+import de.komoot.photon.query.LookupRequest;
 import de.komoot.photon.query.ReverseRequest;
 import de.komoot.photon.query.SimpleSearchRequest;
 import de.komoot.photon.query.StructuredSearchRequest;
@@ -188,6 +189,7 @@ public class Server {
 
         new IndexMapping(dbProperties.getReverseOnly()).putMapping(client, PhotonIndex.NAME);
         dbProperties.setSynonymFiltersAvailable(true);
+        dbProperties.setSupportOsmIdLookup(true);
 
         saveToDatabase(dbProperties);
     }
@@ -289,6 +291,10 @@ public class Server {
 
     public SearchHandler<ReverseRequest> createReverseHandler(int queryTimeoutSec) {
         return new OpenSearchReverseHandler(getClient(), queryTimeoutSec);
+    }
+
+    public SearchHandler<LookupRequest> createLookupHandler(int queryTimeoutSec) {
+        return new OpenSearchLookupHandler(getClient(), queryTimeoutSec);
     }
 
     public OpenSearchClient getClient() {

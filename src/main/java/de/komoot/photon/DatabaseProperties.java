@@ -28,6 +28,8 @@ public class DatabaseProperties {
     // newer installation method of synonyms. Can be removed when
     // database version becomes greater than 1.0.0-4.
     private boolean synonymFiltersAvailable = false;
+    // Set for databases where osm_type and osm_id are indexed.
+    private boolean supportOsmIdLookup = false;
     private ConfigExtraTags extraTags = new ConfigExtraTags();
     private boolean reverseOnly = false;
     // Normalization of database input and queries.
@@ -117,6 +119,18 @@ public class DatabaseProperties {
 
     public boolean getSynonymFiltersAvailable() {
         return this.synonymFiltersAvailable;
+    }
+
+    public void setSupportOsmIdLookup(boolean supportOsmIdLookup) {
+        this.supportOsmIdLookup = supportOsmIdLookup;
+    }
+
+    /**
+     * Return true when osm_type and osm_id are indexed in the database,
+     * which is a prerequisite for the lookup API.
+     */
+    public boolean getSupportOsmIdLookup() {
+        return supportOsmIdLookup;
     }
 
     public ConfigExtraTags configExtraTags() {

@@ -75,6 +75,16 @@ public class ApiReverseOnlyTest extends ApiBaseTester {
     }
 
     @Test
+    void testLookup() throws IOException {
+        assertThatJson(readURL("/lookup?ids=R1001")).isObject()
+                .node("features").isArray().hasSize(1)
+                .element(0).isObject()
+                .node("properties").isObject()
+                .containsEntry("osm_type", "R")
+                .containsEntry("osm_value", "suburb");
+    }
+
+    @Test
     void testLimitParam() throws IOException {
         assertThatJson(readURL("/reverse?lat=52.54714&lon=13.39026&limit=20")).isObject()
                 .node("features").isArray()

@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+* add /lookup endpoint for retrieving places by OSM type and ID
+  (requires a reimport of the database)
+
 ## [1.3.0] - 2026-08-07
 
 * scale down importance of lower ranked places when importing from Nominatim

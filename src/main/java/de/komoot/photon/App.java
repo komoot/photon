@@ -402,6 +402,19 @@ public class App {
                     server.createReverseHandler(args.getQueryTimeout()),
                     formatter));
 
+            if (dbProperties.getSupportOsmIdLookup()) {
+                config.routes.get("/lookup", new GenericSearchHandler<>(
+                        new LookupRequestFactory(
+                                dbProperties.getLanguages(),
+                                args.getDefaultLanguage(),
+                                args.getMaxResults(),
+                                dbProperties.getSupportGeometries()),
+                        server.createLookupHandler(args.getQueryTimeout()),
+                        formatter));
+            } else {
+                LOGGER.info("Lookup API disabled. Reimport the database with a newer version of Photon to enable it.");
+            }
+
             if (updater != null) {
                 // setup update API
                 if (!updater.isSetUpForUpdates()) {

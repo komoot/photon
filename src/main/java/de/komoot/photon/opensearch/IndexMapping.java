@@ -41,6 +41,15 @@ public class IndexMapping {
             ));
         }
 
+        mappings.properties(DocFields.OSM_TYPE, b -> b.keyword(p -> p
+                .index(true)
+                .docValues(false)
+        ));
+        mappings.properties(DocFields.OSM_ID, b -> b.long_(p -> p
+                .index(true)
+                .docValues(false)
+        ));
+
         mappings.properties(DocFields.CATEGORIES, b -> b.text(p -> p
                 .index(true)
                 .indexOptions(IndexOptions.Docs)
