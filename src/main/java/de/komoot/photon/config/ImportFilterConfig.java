@@ -40,6 +40,11 @@ public class ImportFilterConfig {
             """)
     private boolean importGeometryColumn = false;
 
+    @Parameter(names = "-include-unnamed", category = GROUP, description = """
+            Include places without a name or house number when reading a Nominatim database
+            """)
+    private boolean includeUnnamed = false;
+
     @Parameter(names = "-reverse-only", category = GROUP, description = """
             Set up database for reverse geocoding only""")
     private boolean reverseOnly = false;
@@ -75,6 +80,7 @@ public class ImportFilterConfig {
             dbProps.setLanguages(getLanguages());
         }
         dbProps.setSupportGeometries(importGeometryColumn);
+        dbProps.setIncludeUnnamed(includeUnnamed);
         dbProps.setReverseOnly(reverseOnly);
         dbProps.setInputNormalizerRules(getAnalyzerConfig().getInputNormalizerRules());
         dbProps.setRerankNormalizerRules(getAnalyzerConfig().getRerankNormalizerRules());
