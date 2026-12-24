@@ -1,6 +1,7 @@
 package de.komoot.photon.nominatim;
 
 import de.komoot.photon.DatabaseProperties;
+import de.komoot.photon.cli.PhotonCli;
 import de.komoot.photon.config.PostgresqlConfig;
 import de.komoot.photon.nominatim.testdb.*;
 import org.assertj.core.api.InstanceOfAssertFactories;
@@ -34,6 +35,7 @@ class NominatimConnectorDBTest {
     private CollectingImporter importer;
     private JdbcTemplate jdbc;
 
+    private DatabaseProperties dbProperties = new DatabaseProperties();
     private boolean supportGeometries = false;
 
     private static final Map<String, String> COUNTRY_NAMES = Map.of("default", "USA", "en", "United States");
@@ -54,7 +56,6 @@ class NominatimConnectorDBTest {
     }
 
     private void setupImporter() {
-        DatabaseProperties dbProperties = new DatabaseProperties();
         dbProperties.setSupportGeometries(supportGeometries);
         dbProperties.setLanguages(Set.of("en", "de", "fr"));
         connector = new NominatimImporter(new PostgresqlConfig(), new H2DataAdapter(), dbProperties);
@@ -434,6 +435,22 @@ class NominatimConnectorDBTest {
         readEntireDatabase();
 
         assertThat(importer).allSatisfy(d -> assertThat(d.getPlaceId()).isNotEqualTo(place.getPlaceId()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"import", "dump-nominatim-db"})
+    void testIncludeUnnamedPlaces(String command) {
+        var cli = new PhotonCli();
+        assertThat(cli.parse(new String[]{command, "-include-unnamed"})).isNotNull();
+        dbProperties = cli.getImportFilterConfig().getDatabaseProperties();
+
+        var park = new PlacexTestRow("leisure", "park").rankSearch(20).add(jdbc);
+        var bench = new PlacexTestRow("amenity", "bench").add(jdbc);
+
+        readEntireDatabase();
+
+        importer.assertThatByRow(park);
+        importer.assertThatByRow(bench);
     }
 
     /**
