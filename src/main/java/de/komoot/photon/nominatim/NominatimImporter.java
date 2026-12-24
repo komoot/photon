@@ -73,7 +73,8 @@ public class NominatimImporter extends NominatimConnector {
                     doc.postcode(rs.getString("postcode")); // ignore all other sources of postcode
                     doc.setCountry(cnames);
 
-                    importer.add(new PhotonDocAddressSet(doc, address));
+                    importer.add(new PhotonDocAddressSet(
+                            doc, address, dbProperties.getIncludeUnnamed()));
                 });
 
         // Next get all POIs/housenumbers.
@@ -102,7 +103,8 @@ public class NominatimImporter extends NominatimConnector {
                     doc.postcode(rs.getString("postcode")); // ignore all other sources of postcode
                     doc.setCountry(cnames);
 
-                    importer.add(new PhotonDocAddressSet(doc, address));
+                    importer.add(new PhotonDocAddressSet(
+                            doc, address, dbProperties.getIncludeUnnamed()));
                 });
 
         // Interpolation table

@@ -14,6 +14,11 @@ public class PhotonDocAddressSet implements Iterable<PhotonDoc> {
     private final List<PhotonDoc> docs = new ArrayList<>();
 
     public PhotonDocAddressSet(PhotonDoc base, Map<String, String> address) {
+        this(base, address, false);
+    }
+
+    public PhotonDocAddressSet(PhotonDoc base, Map<String, String> address,
+                               boolean includeUnnamed) {
         addPlaceAddress(base, address, "conscriptionnumber");
         addStreetAddress(base, address);
 
@@ -21,7 +26,7 @@ public class PhotonDocAddressSet implements Iterable<PhotonDoc> {
             addGenericAddress(base, address, "housenumber");
         }
 
-        if (docs.isEmpty() && base.isUsefulForIndex()) {
+        if (docs.isEmpty() && (includeUnnamed || base.isUsefulForIndex())) {
             // Doesn't have housenumbers, so add the original document as the single document
             docs.add(base);
         }

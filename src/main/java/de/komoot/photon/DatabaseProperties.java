@@ -29,6 +29,7 @@ public class DatabaseProperties {
     // database version becomes greater than 1.0.0-4.
     private boolean synonymFiltersAvailable = false;
     private ConfigExtraTags extraTags = new ConfigExtraTags();
+    private boolean includeUnnamed = false;
     private boolean reverseOnly = false;
     // Normalization of database input and queries.
     // This must remain stable over the existence of the database.
@@ -137,6 +138,14 @@ public class DatabaseProperties {
                 ", synonymsInstalled=" + synonymsInstalled +
                 ", extraTags=" + extraTags +
                 '}';
+    }
+
+    public void setIncludeUnnamed(boolean includeUnnamed) {
+        this.includeUnnamed = includeUnnamed;
+    }
+
+    public boolean getIncludeUnnamed() {
+        return includeUnnamed;
     }
 
     public void setReverseOnly(boolean reverseOnly) {
