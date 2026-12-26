@@ -349,11 +349,18 @@ class ApiIntegrationTest extends ApiBaseTester {
 
     @Test
     void testEmptyQueryWithInclude() throws Exception {
+        var before = getTestServer().getQueryCount();
         assertThatJson(readURL("/api?include=osm.place.city")).isObject()
                 .node("features").isArray().hasSize(1)
                 .element(0).isObject()
                 .node("properties").isObject()
                 .containsEntry("osm_value", "city");
+        var afterHit = getTestServer().getQueryCount();
+
+        assertThatJson(readURL("/api?include=osm.place.island")).isObject()
+                .node("features").isArray().isEmpty();
+        // Both searches should visit each shard just once.
+        Assertions.assertEquals(afterHit - before, getTestServer().getQueryCount() - afterHit);
     }
 
     @ParameterizedTest

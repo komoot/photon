@@ -84,6 +84,11 @@ public class TestServer {
         return testServer;
     }
 
+    public long getQueryCount() {
+        return runner.node().client().admin().indices().prepareStats().clear().setSearch(true)
+                .get().getTotal().getSearch().getTotal().getQueryCount();
+    }
+
     public String getHttpPort() {
         return runner.node().settings().get("http.port");
     }

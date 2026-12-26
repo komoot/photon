@@ -40,7 +40,9 @@ public class OpenSearchSearchHandler implements SearchHandler<SimpleSearchReques
         var results = sendQuery(buildQuery(request, false), extLimit);
 
         var total = results.hits().total();
-        if (total == null || total.value() == 0) {
+        // Without query text, lenient mode would repeat the same category search.
+        boolean retry = request.getQuery() != null || results.timedOut() || results.shards().failed() > 0;
+        if (total == null || (total.value() == 0 && retry)) {
             results = sendQuery(buildQuery(request, true), extLimit);
         }
 
