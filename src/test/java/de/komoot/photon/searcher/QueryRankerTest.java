@@ -236,4 +236,21 @@ public class QueryRankerTest {
                                 .put(DocFields.COUNTRYCODE, "FR")
                         );
     }
+
+    @Test
+    void testShortQueryPrefixMatchUsesSameDistanceScaleAsLongerQuery() {
+        // A plain prefix match should score 0.8 whether the query is shorter
+        // than 5 characters or not. Dividing the prefix distance by 8 made
+        // "berg" -> "Bergen" score 0.75, while "berge" -> "Bergen" scored 0.8.
+        assertThatDefaultReranker()
+                .resultScore("berg", "default",
+                        new MockPhotonResult().putName("default", "Bergen"))
+                .isEqualTo(0.8);
+
+        assertThatDefaultReranker()
+                .resultScore("berge", "default",
+                        new MockPhotonResult().putName("default", "Bergen"))
+                .isEqualTo(0.8);
+    }
+
 }

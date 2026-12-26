@@ -12,6 +12,8 @@ import java.util.function.Consumer;
 
 @NullMarked
 public class QueryReranker {
+    private static final double PREFIX_DISTANCE_DIVISOR = 10.0;
+
     private final Normalizer normalizer;
     private final String fallbackLanguage;
     private final List<String> nameVariants;
@@ -148,7 +150,7 @@ public class QueryReranker {
         @Nullable Double scoreName(@Nullable String name, double max) {
             String norm = normalize(name);
             if (norm != null) {
-                return max - Integer.min(4, EditDistance.prefixDistance(normQuery, norm)) / 8.0;
+                return max - Integer.min(4, EditDistance.prefixDistance(normQuery, norm)) / PREFIX_DISTANCE_DIVISOR;
             }
 
             return null;
@@ -224,7 +226,7 @@ public class QueryReranker {
             double maxScore = 0.0;
             var qlen = normQuery.length() - 2;
             int maxDist = Integer.min(normQuery.length(), 8);
-            double scoreNorm = Double.max(maxDist, 10.0);
+            double scoreNorm = Double.max(maxDist, PREFIX_DISTANCE_DIVISOR);
             for (var name : names) {
                 if (qlen < name.s.length()) {
                     var dist = EditDistance.prefixDistance(normQuery, name.s);
