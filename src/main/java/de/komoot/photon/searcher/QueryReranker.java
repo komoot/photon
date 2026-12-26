@@ -12,6 +12,9 @@ import java.util.function.Consumer;
 
 @NullMarked
 public class QueryReranker {
+    // Shared by short and full query scoring, so a prefix match scores the same for all query lengths.
+    private static final double EDIT_DISTANCE_NORM = 10.0;
+
     private final Normalizer normalizer;
     private final String fallbackLanguage;
     private final List<String> nameVariants;
@@ -148,7 +151,7 @@ public class QueryReranker {
         @Nullable Double scoreName(@Nullable String name, double max) {
             String norm = normalize(name);
             if (norm != null) {
-                return max - Integer.min(4, EditDistance.prefixDistance(normQuery, norm)) / 8.0;
+                return max - Integer.min(4, EditDistance.prefixDistance(normQuery, norm)) / EDIT_DISTANCE_NORM;
             }
 
             return null;
@@ -224,7 +227,7 @@ public class QueryReranker {
             double maxScore = 0.0;
             var qlen = normQuery.length() - 2;
             int maxDist = Integer.min(normQuery.length(), 8);
-            double scoreNorm = Double.max(maxDist, 10.0);
+            double scoreNorm = Double.max(maxDist, EDIT_DISTANCE_NORM);
             for (var name : names) {
                 if (qlen < name.s.length()) {
                     var dist = EditDistance.prefixDistance(normQuery, name.s);
