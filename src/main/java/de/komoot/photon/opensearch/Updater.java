@@ -55,9 +55,7 @@ public class Updater implements de.komoot.photon.Updater {
     }
 
     private void deleteSubset(String docId, int fromObjectId) {
-        int objectId = fromObjectId;
-
-        while (exists(docId, objectId++)) {
+        for (int objectId = fromObjectId; exists(docId, objectId); ++objectId) {
             final String uid = PhotonDoc.makeUid(docId, objectId);
             bulkRequest.operations(op -> op
                     .delete(d -> d.index(PhotonIndex.NAME).id(uid)));

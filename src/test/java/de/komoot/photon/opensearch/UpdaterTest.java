@@ -100,7 +100,7 @@ class UpdaterTest extends ESBaseTester {
         updater.finish();
         refresh();
 
-        assertThat(getById("1234")).isNotNull();
+        assertThat(getById("1234")).isNull();
         assertThat(getById("1234.1")).isNull();
     }
 }
