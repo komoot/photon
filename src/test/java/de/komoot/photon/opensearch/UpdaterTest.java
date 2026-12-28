@@ -100,7 +100,36 @@ class UpdaterTest extends ESBaseTester {
         updater.finish();
         refresh();
 
-        assertThat(getById("1234")).isNotNull();
+        assertThat(getById("1234")).isNull();
         assertThat(getById("1234.1")).isNull();
+    }
+
+    @Test
+    void reduceNumberOfSubDocuments() {
+        Importer instance = makeImporter();
+        instance.add(List.of(
+                createDoc().houseNumber("34"),
+                createDoc().houseNumber("35"),
+                createDoc().houseNumber("36"),
+                createDoc().houseNumber("37")));
+        instance.finish();
+        refresh();
+
+        assertThat(getById("1234.2")).isNotNull();
+        assertThat(getById("1234.3")).isNotNull();
+
+        Updater updater = makeUpdater();
+        updater.addOrUpdate(List.of(
+                createDoc().houseNumber("34"),
+                createDoc().houseNumber("35a")));
+        updater.finish();
+        refresh();
+
+        assertThat(getById("1234")).isNotNull()
+                .hasFieldValue(DocFields.HOUSENUMBER, "34");
+        assertThat(getById("1234.1")).isNotNull()
+                .hasFieldValue(DocFields.HOUSENUMBER, "35a");
+        assertThat(getById("1234.2")).isNull();
+        assertThat(getById("1234.3")).isNull();
     }
 }
