@@ -10,6 +10,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.within;
+
 public class QueryRankerTest {
     private static final List<String> RERANK_NORMALIZER_RULES = AnalyzerConfig.createDefault().getRerankNormalizerRules();
 
@@ -211,6 +213,16 @@ public class QueryRankerTest {
                                 .putName("default", "Oslo lufthavn")
                                 .putName("alt", "Gardermoen stasjon")
                 );
+    }
+
+    @Test
+    void testPrefixScoreIndependentOfQueryLength() {
+        var shortQueryResult = new MockPhotonResult().putName("default", "Bergen");
+        assertThatDefaultReranker().resultScore("berg", "no", shortQueryResult);
+
+        assertThatDefaultReranker()
+                .resultScore("berge", "no", new MockPhotonResult().putName("default", "Bergen"))
+                .isCloseTo(shortQueryResult.getScore(), within(1e-9));
     }
 
     @Test
