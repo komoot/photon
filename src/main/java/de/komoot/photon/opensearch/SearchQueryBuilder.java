@@ -26,22 +26,29 @@ public class SearchQueryBuilder extends BaseQueryBuilder {
             innerQuery.query(q -> q.matchAll(ma -> ma));
         } else {
             var stripped = query.strip();
+            boolean fullNameSearch = !stripped.isEmpty() && Character.isWhitespace(query.charAt(query.length() - 1));
             if (!suggestAddresses && (stripped.length() < 4 || stripped.matches("^\\p{IsAlphabetic}+$"))) {
-                setupShortQuery(stripped, lenient);
+                setupShortQuery(stripped, lenient, fullNameSearch);
             } else {
-                setupFullQuery(stripped, lenient, suggestAddresses);
+                setupFullQuery(stripped, lenient, suggestAddresses, fullNameSearch);
             }
         }
     }
 
     public void setupShortQuery(String query, boolean lenient) {
+        setupShortQuery(query, lenient, false);
+    }
+
+    public void setupShortQuery(String query, boolean lenient, boolean fullNameSearch) {
         final int qlen = query.length();
         final var queryField = FieldValue.of(f -> f.stringValue(query));
 
         innerQuery.query(q -> q.bool(b -> {
-            b.should(prefixMatch -> prefixMatch.match(nmb -> nmb
-                    .query(queryField)
-                    .field(DocFields.COLLECTOR + ".name.prefix")));
+            if (!fullNameSearch) {
+                b.should(prefixMatch -> prefixMatch.match(nmb -> nmb
+                        .query(queryField)
+                        .field(DocFields.COLLECTOR + ".name.prefix")));
+            }
 
             b.should(fullMatch -> fullMatch.match(fzq -> fzq
                     .field(DocFields.COLLECTOR + ".field.name.full")
@@ -87,13 +94,17 @@ public class SearchQueryBuilder extends BaseQueryBuilder {
     }
 
     public void setupFullQuery(String query, boolean lenient, boolean suggestAddresses) {
+        setupFullQuery(query, lenient, suggestAddresses, false);
+    }
+
+    public void setupFullQuery(String query, boolean lenient, boolean suggestAddresses, boolean fullNameSearch) {
         final var queryField = FieldValue.of(f -> f.stringValue(query));
         final boolean isAlphabetic = query.matches("[\\p{IsAlphabetic} ]+");
 
         innerQuery.query(coreQuery -> coreQuery.bool(coreBuilder -> {
             coreBuilder.must(fullMatch -> fullMatch.match(fmb -> {
                 fmb.query(queryField);
-                fmb.field(DocFields.COLLECTOR + ".all.ngram");
+                fmb.field(fullNameSearch ? DocFields.COLLECTOR + ".all" : DocFields.COLLECTOR + ".all.ngram");
                 fmb.boost(0.1f);
 
                 if (lenient) {
@@ -162,7 +173,7 @@ public class SearchQueryBuilder extends BaseQueryBuilder {
                     .query(queryField)
                     .field(DocFields.COLLECTOR + ".all")
             ));
-            if (!lenient && query.indexOf(',') < 0) {
+            if (!lenient && !fullNameSearch && query.indexOf(',') < 0) {
                 coreBuilder.should(prefixMatch -> prefixMatch.match(nmb -> nmb
                         .query(queryField)
                         .field(DocFields.COLLECTOR + ".name.prefix")
