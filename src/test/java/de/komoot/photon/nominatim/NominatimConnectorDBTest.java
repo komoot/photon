@@ -637,4 +637,16 @@ class NominatimConnectorDBTest {
                         Set.of("osm.boundary.administrative", "osm.place.city"));
     }
 
+    @Test
+    void testCountryNamesMergeDerivedNames() {
+        setupImporter();
+
+        var names = connector.loadCountryNames(Set.of("en", "de"));
+
+        assertThat(names.get("hu")).containsExactlyInAnyOrderEntriesOf(Map.of(
+                "default", "Magyarország",
+                "en", "Hungary (OSM)",
+                "de", "Ungarn"));
+        assertThat(names.get("us")).containsExactlyInAnyOrderEntriesOf(COUNTRY_NAMES);
+    }
 }

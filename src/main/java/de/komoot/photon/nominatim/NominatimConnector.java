@@ -52,8 +52,14 @@ public class NominatimConnector {
             countryNames = new HashMap<>();
             // Default for places outside any country.
             countryNames.put("", new NameMap());
-            template.query("SELECT country_code, name FROM country_name", rs -> {
-                var names = AddressRow.make(dbutils.getMap(rs, "name"),
+            template.query("SELECT country_code, name, derived_name FROM country_name", rs -> {
+                Map<String, String> defaultNames = dbutils.getMap(rs, "name");
+
+                // used a new hashmap for all items
+                Map<String, String> allNames = new HashMap<>(defaultNames);
+                allNames.putAll(dbutils.getMap(rs, "derived_name"));
+
+                var names = AddressRow.make(allNames,
                         "place",
                         "country",
                         AddressType.COUNTRY,

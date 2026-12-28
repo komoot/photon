@@ -58,17 +58,18 @@ CREATE TABLE country_name (
     country_code character varying(2),
     name JSON,
     country_default_language_code character varying(2),
-    partition integer
+    partition integer,
+    derived_name JSON
 );
 
 INSERT INTO country_name
-    VALUES ('de', JSON '{"name" : "Deutschland", "name:en" : "Germany"}', 'de', 2);
+    VALUES ('de', JSON '{"name" : "Deutschland", "name:en" : "Germany"}', 'de', 2, NULL);
 INSERT INTO country_name
-    VALUES ('us', JSON '{"name" : "USA", "name:en" : "United States"}', 'en', 1);
+    VALUES ('us', JSON '{"name" : "USA", "name:en" : "United States"}', 'en', 1, NULL);
 INSERT INTO country_name
-    VALUES ('hu', JSON '{"name" : "Magyarország", "name:en" : "Hungary"}', 'hu', 12);
+    VALUES ('hu', JSON '{"name" : "Magyarország", "name:en" : "Hungary"}', 'hu', 12, JSON '{"name:en" : "Hungary (OSM)", "name:de" : "Ungarn"}');
 INSERT INTO country_name
-    VALUES ('nl', JSON '{"name" : "Nederland", "name:en" : "Netherlands"}', null, 2);
+    VALUES ('nl', JSON '{"name" : "Nederland", "name:en" : "Netherlands"}', null, 2, NULL);
 
 
 CREATE TABLE photon_updates (
