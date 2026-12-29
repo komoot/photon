@@ -13,10 +13,6 @@ public class PhotonDocAddressSet implements Iterable<PhotonDoc> {
 
     private final List<PhotonDoc> docs = new ArrayList<>();
 
-    public PhotonDocAddressSet(PhotonDoc base, Map<String, String> address) {
-        this(base, address, false);
-    }
-
     public PhotonDocAddressSet(PhotonDoc base, Map<String, String> address,
                                boolean includeUnnamed) {
         addPlaceAddress(base, address, "conscriptionnumber");
