@@ -22,6 +22,7 @@ public class NominatimConnector {
     protected final DatabaseProperties dbProperties;
     protected final JdbcTemplate template;
     protected final TransactionTemplate txTemplate;
+    protected boolean includeUnnamed = false;
     @Nullable protected Map<String, NameMap> countryNames;
     @Nullable private Boolean hasNewPostcodeLocationsTable;
     @Nullable private Boolean hasCategoriesColumn;
@@ -36,6 +37,10 @@ public class NominatimConnector {
 
         dbutils = dataAdapter;
         this.dbProperties = dbProperties;
+    }
+
+    public void setIncludeUnnamed(boolean includeUnnamed) {
+        this.includeUnnamed = includeUnnamed;
     }
 
     @Nullable

@@ -74,13 +74,16 @@ public class ImportFilterConfig {
         return importGeometryColumn;
     }
 
+    public boolean getIncludeUnnamed() {
+        return includeUnnamed;
+    }
+
     public DatabaseProperties getDatabaseProperties() {
         final var dbProps = new DatabaseProperties();
         if (!languages.isEmpty()) {
             dbProps.setLanguages(getLanguages());
         }
         dbProps.setSupportGeometries(importGeometryColumn);
-        dbProps.setIncludeUnnamed(includeUnnamed);
         dbProps.setReverseOnly(reverseOnly);
         dbProps.setInputNormalizerRules(getAnalyzerConfig().getInputNormalizerRules());
         dbProps.setRerankNormalizerRules(getAnalyzerConfig().getRerankNormalizerRules());

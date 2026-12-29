@@ -93,7 +93,7 @@ public class JsonReader {
         return header.getDataTimestamp();
     }
 
-    public void readFile(Importer importThread) {
+    public void readFile(Importer importThread, boolean includeUnnamed) {
         String docType = readStartDocument();
         String currentCountry = "NONE";
         boolean isSortedByCountry = header != null && header.isSortedByCountry();
@@ -104,13 +104,13 @@ public class JsonReader {
                 Iterable<PhotonDoc> docs;
                 if (parser.isExpectedStartObjectToken()) {
                     parseDoc = parsePlaceDocument();
-                    docs = parseDoc.asMultiAddressDocs(countryFilter, languages);
+                    docs = parseDoc.asMultiAddressDocs(countryFilter, languages, includeUnnamed);
                 } else if (parser.isExpectedStartArrayToken()) {
                     List<PhotonDoc> docList = new ArrayList<>();
                     while (parser.nextToken() != JsonToken.END_ARRAY) {
                         parseDoc = parsePlaceDocument();
                         final var doc = parseDoc.asSimpleDoc(languages);
-                        if (doc.isUsefulForIndex()
+                        if ((includeUnnamed || doc.isUsefulForIndex())
                                 && (countryFilter == null
                                     || (doc.getCountryCode() != null
                                         && Arrays.binarySearch(countryFilter, doc.getCountryCode()) >= 0))) {

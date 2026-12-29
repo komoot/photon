@@ -123,7 +123,7 @@ public class App {
 
             try {
                 importFromDatabase(cli.getPostgresqlConfig(),
-                        cli.getImportFilterConfig().getCountryCodes(),
+                        cli.getImportFilterConfig(),
                         jsonDumper,
                         dbProps);
             } finally {
@@ -164,7 +164,7 @@ public class App {
             } else {
                 importDate = importFromDatabase(
                         cli.getPostgresqlConfig(),
-                        importFilterConfig.getCountryCodes(),
+                        importFilterConfig,
                         importer,
                         dbProperties);
             }
@@ -189,13 +189,15 @@ public class App {
     }
 
     @Nullable
-    private static Date importFromDatabase(PostgresqlConfig postgresqlConfig, String[] filterCountries,
+    private static Date importFromDatabase(PostgresqlConfig postgresqlConfig, ImportFilterConfig importFilterConfig,
                                            Importer importer, DatabaseProperties dbProperties) {
         LOGGER.info("Connecting to {}", postgresqlConfig.toString());
         final var connector = new NominatimImporter(postgresqlConfig, dbProperties);
+        connector.setIncludeUnnamed(importFilterConfig.getIncludeUnnamed());
         connector.prepareDatabase();
         connector.loadCountryNames(dbProperties.getLanguages());
 
+        var filterCountries = importFilterConfig.getCountryCodes();
         String[] countries;
 
         if (filterCountries.length == 0) {
@@ -231,7 +233,7 @@ public class App {
         reader.readHeader();
         final var importDate = reader.getImportDate();
 
-        reader.readFile(importer);
+        reader.readFile(importer, args.getIncludeUnnamed());
 
         return importDate;
     }
@@ -273,6 +275,7 @@ public class App {
         }
 
         NominatimUpdater nominatimUpdater = new NominatimUpdater(postgresqlConfig, dbProperties);
+        nominatimUpdater.setIncludeUnnamed(importFilterConfig.getIncludeUnnamed());
         nominatimUpdater.setUpdater(server.createUpdater(dbProperties, importFilterConfig.getAnalyzerConfig()));
         return nominatimUpdater;
     }
