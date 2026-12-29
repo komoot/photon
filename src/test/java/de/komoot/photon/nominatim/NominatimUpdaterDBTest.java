@@ -79,6 +79,22 @@ class NominatimUpdaterDBTest {
         updater.assertThatDeleted().containsExactly(Long.toString(place_id));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void testUpdateUnnamedPlace(boolean includeUnnamed) {
+        connector.setIncludeUnnamed(includeUnnamed);
+        var bench = new PlacexTestRow("amenity", "bench").add(jdbc);
+        new PhotonUpdateRow("placex", bench.getPlaceId(), "UPDATE").add(jdbc);
+
+        connector.update();
+
+        if (includeUnnamed) {
+            updater.assertThatCreated().singleElement().satisfies(bench::assertEquals);
+        } else {
+            updater.assertThatCreated().isEmpty();
+        }
+    }
+
     @Test
     void testUpdateCategoriesFromColumn() {
         jdbc.execute("ALTER TABLE placex ADD COLUMN categories VARCHAR ARRAY");
