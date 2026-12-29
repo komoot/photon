@@ -47,7 +47,7 @@ class PhotonDocAddressSetTest {
 
     @Test
     void testEmptyAddressUselessDocument() {
-        assertThat(new PhotonDocAddressSet(baseDoc, Map.of()))
+        assertThat(new PhotonDocAddressSet(baseDoc, Map.of(), false))
                 .isEmpty();
     }
 
@@ -55,7 +55,7 @@ class PhotonDocAddressSetTest {
     void testEmptyAddressUsefulDocument() {
         assertThat(new PhotonDocAddressSet(
                 baseDoc.names(NameMap.makeForPlace(Map.of("name", "foo"), Set.of())),
-                Map.of()))
+                Map.of(), false))
                 .satisfiesExactly(
                         d -> assertThat(d).isSameAs(baseDoc)
                 );
@@ -66,14 +66,14 @@ class PhotonDocAddressSetTest {
         assertThat(new PhotonDocAddressSet(baseDoc, Map.of(
                 "city", "a",
                 "street", "s",
-                "place", "p")))
+                "place", "p"), false))
                 .isEmpty();
     }
 
     @Test
     void testSimpleHousenumber() {
         assertThat(new PhotonDocAddressSet(baseDoc, Map.of(
-                "housenumber", "1")))
+                "housenumber", "1"), false))
                 .satisfiesExactly(
                         d -> assertDocWithHnrAndStreet(d, "1", "Chaussee"));
     }
@@ -81,7 +81,7 @@ class PhotonDocAddressSetTest {
     @Test
     void testHousenumberList() {
         assertThat(new PhotonDocAddressSet(baseDoc, Map.of(
-                "housenumber", "34;; 50 b;")))
+                "housenumber", "34;; 50 b;"), false))
                 .satisfiesExactly(
                         d -> assertDocWithHousenumber(d, "34"),
                         d2 -> assertDocWithHousenumber(d2, "50 b"));
@@ -91,7 +91,7 @@ class PhotonDocAddressSetTest {
     void testPlaceAddress() {
         assertThat(new PhotonDocAddressSet(baseDoc, Map.of(
                 "housenumber", "34;50 b",
-                "place", "Nowhere")))
+                "place", "Nowhere"), false))
                 .satisfiesExactly(
                         d -> assertDocWithHnrAndStreet(d, "34", "Nowhere"),
                         d2 -> assertDocWithHnrAndStreet(d2, "50 b", "Nowhere"));
@@ -102,7 +102,7 @@ class PhotonDocAddressSetTest {
         assertThat(new PhotonDocAddressSet(baseDoc, Map.of(
                 "housenumber", "34",
                 "place", "Nowhere",
-                "street", "Chaussee")))
+                "street", "Chaussee"), false))
                 .satisfiesExactly(
                         d -> assertDocWithHnrAndStreet(d, "34", "Chaussee"));
     }
@@ -114,7 +114,7 @@ class PhotonDocAddressSetTest {
                 "conscriptionnumber", "50",
                 "streetnumber", "34",
                 "place", "Nowhere",
-                "street", "Chaussee")))
+                "street", "Chaussee"), false))
                 .satisfiesExactly(
                         d -> assertDocWithHnrAndStreet(d, "50", "Nowhere"),
                         d2 -> assertDocWithHnrAndStreet(d2, "34/50", "Chaussee"));
@@ -124,7 +124,7 @@ class PhotonDocAddressSetTest {
     void testBlockAddress() {
         assertThat(new PhotonDocAddressSet(baseDoc, Map.of(
                 "housenumber", "1",
-                "block_number", "12")))
+                "block_number", "12"), false))
                 .satisfiesExactly(
                         d -> assertDocWithHnrAndStreet(d, "1", "12")
                 );
@@ -138,7 +138,7 @@ class PhotonDocAddressSetTest {
             "14, portsmith"
     })
     void testInvalidHousenumber(String houseNumber) {
-        assertThat(new PhotonDocAddressSet(baseDoc, Map.of("housenumber", houseNumber)))
+        assertThat(new PhotonDocAddressSet(baseDoc, Map.of("housenumber", houseNumber), false))
                 .isEmpty();
 
     }

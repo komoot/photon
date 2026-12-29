@@ -35,7 +35,7 @@ class NominatimConnectorDBTest {
     private CollectingImporter importer;
     private JdbcTemplate jdbc;
 
-    private DatabaseProperties dbProperties = new DatabaseProperties();
+    private boolean includeUnnamed = false;
     private boolean supportGeometries = false;
 
     private static final Map<String, String> COUNTRY_NAMES = Map.of("default", "USA", "en", "United States");
@@ -56,9 +56,11 @@ class NominatimConnectorDBTest {
     }
 
     private void setupImporter() {
+        DatabaseProperties dbProperties = new DatabaseProperties();
         dbProperties.setSupportGeometries(supportGeometries);
         dbProperties.setLanguages(Set.of("en", "de", "fr"));
         connector = new NominatimImporter(new PostgresqlConfig(), new H2DataAdapter(), dbProperties);
+        connector.setIncludeUnnamed(includeUnnamed);
         importer = new CollectingImporter();
 
         assert(jdbc.getDataSource() != null);
@@ -434,7 +436,7 @@ class NominatimConnectorDBTest {
 
         readEntireDatabase();
 
-        assertThat(importer).allSatisfy(d -> assertThat(d.getPlaceId()).isNotEqualTo(place.getPlaceId()));
+        assertThat(importer).allSatisfy(d -> assertThat(d.getPlaceId()).isNotEqualTo(place.getPlaceString()));
     }
 
     @ParameterizedTest
@@ -442,7 +444,7 @@ class NominatimConnectorDBTest {
     void testIncludeUnnamedPlaces(String command) {
         var cli = new PhotonCli();
         assertThat(cli.parse(new String[]{command, "-include-unnamed"})).isNotNull();
-        dbProperties = cli.getImportFilterConfig().getDatabaseProperties();
+        includeUnnamed = cli.getImportFilterConfig().getIncludeUnnamed();
 
         var park = new PlacexTestRow("leisure", "park").rankSearch(20).add(jdbc);
         var bench = new PlacexTestRow("amenity", "bench").add(jdbc);

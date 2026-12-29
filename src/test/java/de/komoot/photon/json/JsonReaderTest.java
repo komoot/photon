@@ -27,6 +27,7 @@ class JsonReaderTest {
     private ConfigExtraTags configExtraTags = new ConfigExtraTags();
     private String[] configCountries = null;
     private boolean configGeometryColumn = false;
+    private boolean configIncludeUnnamed = false;
 
     private static final String TEST_SIMPLE_CONTENT = """
             {"place_id":100818,"object_type":"W","object_id":223306798,"categories" : ["osm.waterway.stream"], "rank_address" : 0, "rank_search" : 22, "importance" : 0.10667666666666664,"name":{"name": "Spiersbach", "name:de": "Spiersbach", "alt_name": "Spirsbach"},"extra":{"boat": "no"},"country_code":"at","centroid":[9.53713454,47.27052526],"geometry":{"type":"LineString","coordinates":[[9.5461636,47.2415541],[9.5558108,47.2955234],[9.556083,47.2962812],[9.554958,47.2966235]]}}""";
@@ -52,7 +53,7 @@ class JsonReaderTest {
             reader.setCountryFilter(configCountries);
             reader.setLanguages(Set.of("en", "de"));
 
-            reader.readFile(importer);
+            reader.readFile(importer, configIncludeUnnamed);
         } finally {
             importer.finish();
         }
@@ -256,6 +257,22 @@ class JsonReaderTest {
         var importer = readJson();
 
         assertThat(importer.size()).isEqualTo(1);
+    }
+
+    @Test
+    void testIncludeUnnamedPlaces() throws IOException {
+        configCountries = new String[]{"de"};
+        input.println("""
+                {"type":"Place","content":{"place_id":1,"country_code":"de","categories":["osm.leisure.park"]}}
+                {"type":"Place","content":[{"place_id":2,"country_code":"de","categories":["osm.amenity.bench"]}]}
+                {"type":"Place","content":{"place_id":3,"country_code":"at","categories":["osm.leisure.park"]}}
+                {"type":"Place","content":[{"place_id":4,"country_code":"at","categories":["osm.amenity.bench"]}]}
+                """);
+
+        assertThat(readJson()).isEmpty();
+
+        configIncludeUnnamed = true;
+        assertThat(readJson()).extracting("placeId").containsExactly("1", "2");
     }
 
     @Test
