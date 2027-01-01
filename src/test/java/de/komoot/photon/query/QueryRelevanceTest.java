@@ -69,6 +69,23 @@ class QueryRelevanceTest extends BaseTesterQuery {
     }
 
     @Test
+    void testFuzzyNameVariantsCountOnlyOnce() {
+        setupDocs(
+                createDoc("place", "city", 1000, "name", "Riverton"),
+                createDoc("place", "city", 1001, "name", "Rivertun"),
+                createDoc("place", "city", 1002, "name", "Rivertun",
+                        "alt_name", "Rivertan", "old_name", "Rivertin"),
+                createDoc("place", "city", 1003, "name", "Rivertax")
+        );
+
+        var results = search("riverton");
+        assertThat(results).hasSize(4);
+        assertThat(results.getFirst().get("osm_id")).isEqualTo(1000);
+        assertThat(results.getLast().get("osm_id")).isEqualTo(1003);
+        assertThat(results.get(1).getScore()).isEqualTo(results.get(2).getScore());
+    }
+
+    @Test
     void testRelevanceByImportance() {
         setupDocs(
                 createDoc("amenity", "restaurant", 1001, "name", "New York")
