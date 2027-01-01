@@ -43,12 +43,7 @@ public class SearchQueryBuilder extends BaseQueryBuilder {
                     .query(queryField)
                     .field(DocFields.COLLECTOR + ".name.prefix")));
 
-            b.should(fullMatch -> fullMatch.match(fzq -> fzq
-                    .field(DocFields.COLLECTOR + ".field.name.full")
-                    .query(queryField)
-                    .fuzziness(qlen < 4 ? "0" : "AUTO")
-                    .prefixLength(qlen <= 6 ? 1 : 2)
-            ));
+            b.should(fullNameMatch(queryField, qlen));
 
             // Exact per-word ngram match against .name, to catch interior-word matches
             // that .name.prefix misses (it concatenates words before n-gramming). Gated
@@ -84,6 +79,29 @@ public class SearchQueryBuilder extends BaseQueryBuilder {
                                 .field(DocFields.OBJECT_TYPE)
                                 .value(FieldValue.of("other"))))))
         );
+    }
+
+    private Query fullNameMatch(FieldValue query, int length) {
+        var field = DocFields.COLLECTOR + ".field.name.full";
+        var exact = QueryBuilders.match().field(field).query(query).build().toQuery();
+        if (length < 4) {
+            return exact;
+        }
+
+        // Lucene adds the scores of all matching spellings. Count each edit distance
+        // tier once instead, keeping the original AUTO expansion as the eligibility
+        // check and retaining the exact match's term score.
+        int prefix = length <= 6 ? 1 : 2;
+        var full = QueryBuilders.bool()
+                .must(m -> m.constantScore(c -> c.filter(f -> f.match(q -> q
+                        .field(field).query(query).fuzziness("AUTO").prefixLength(prefix)))))
+                .should(exact);
+        if (length >= 6) {
+            // AUTO allows two edits for longer terms. Prefer a one-edit candidate.
+            full.should(m -> m.constantScore(c -> c.filter(f -> f.match(q -> q
+                    .field(field).query(query).fuzziness("1").prefixLength(prefix)))));
+        }
+        return full.build().toQuery();
     }
 
     public void setupFullQuery(String query, boolean lenient, boolean suggestAddresses) {
