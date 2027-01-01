@@ -39,9 +39,15 @@ class StreetDupesRemoverTest {
                 .rejects(highway("WN8 4LT", "Main Street", "unclassified", "gb"))
                 .accepts(highway("WN8 634", "Main Street", "unclassified", "gb"))
                 .rejects(highway("W", "Main Street", "unclassified", "gb"));
-
     }
-    
+
+    @Test
+    void testStreetWithoutCountryCode() {
+        assertThat(new StreetDupesRemover())
+                .rejects(highwayWithoutCountryCode("99999", "Main Street", "unclassified"))
+                .accepts(highwayWithoutCountryCode("99999", "Main Street", "unclassified"));
+    }
+
     private PhotonResult highway(String postCode, String name, String osmValue, String countryCode) {
         return new MockPhotonResult()
                 .put(DocFields.POSTCODE, postCode)
@@ -51,4 +57,11 @@ class StreetDupesRemoverTest {
                 .put(DocFields.COUNTRYCODE, countryCode.toUpperCase());
     }
 
+    private PhotonResult highwayWithoutCountryCode(String postCode, String name, String osmValue) {
+        return new MockPhotonResult()
+                .put(DocFields.POSTCODE, postCode)
+                .putLocalized(DocFields.NAME, "default", name)
+                .put(DocFields.OSM_KEY, "highway")
+                .put(DocFields.OSM_VALUE, osmValue);
+    }
 }
