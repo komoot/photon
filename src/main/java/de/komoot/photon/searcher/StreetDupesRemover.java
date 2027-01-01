@@ -20,7 +20,7 @@ public class StreetDupesRemover implements Predicate<PhotonResult> {
             final String name = result.getLocalised(DocFields.NAME, "default");
 
             if (name != null) {
-                final String countryCode = (String) result.get(DocFields.COUNTRYCODE);
+                final String countryCode = result.getOrDefault(DocFields.COUNTRYCODE, "");
                 String postcode = result.getOrDefault(DocFields.POSTCODE, "");
 
                 final var pcLength = postcode.length();
